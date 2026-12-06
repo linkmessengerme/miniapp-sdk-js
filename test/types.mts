@@ -43,7 +43,7 @@ async function consume() {
   LinkMiniApp.setMenuItems(items);
   const stopMenu: () => void = LinkMiniApp.onMenuItem((id: string) => { void id; });
   stopMenu();
-  LinkMiniApp.onMinimize(() => {}); LinkMiniApp.onRestore(() => {});
+  LinkMiniApp.onMinimize(() => {}); LinkMiniApp.onRestore(() => {}); LinkMiniApp.onScreenshot(() => {});
   await LinkMiniApp.minimize();
   LinkMiniApp.setHeaderStyle({ icons: 'light' });
   LinkMiniApp.setHeaderStyle({ title: 'hidden' });

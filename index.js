@@ -244,10 +244,12 @@ export function createSDK(scope = globalThis, { apiBaseUrl = DEFAULT_API_BASE } 
     onMenuItem: header.onMenuItem,
     onMinimize: header.onMinimize,
     onRestore: header.onRestore,
+    onScreenshot: header.onScreenshot,
     setHeaderStyle: header.setHeaderStyle,
     setFullscreen: header.setFullscreen,
     setOrientation: header.setOrientation,
     setSoundControl: header.setSoundControl,
+    setScreenProtection: header.setScreenProtection,
     isMuted: header.isMuted,
     isPaused: header.isPaused,
     onPause: header.onPause,
@@ -288,6 +290,7 @@ export function createSDK(scope = globalThis, { apiBaseUrl = DEFAULT_API_BASE } 
       if (closed || !current || typeof name !== 'string') return false;
       if (name === 'back_v1') return back.supported;
       if (name === 'header_v1') return header.supported;
+      if (name === 'screen_protection_v1') return header.screenProtectionSupported;
       if (name === 'device_v1') return device.supported;
       const bridge = scope.__LinkMiniAppHost;
       return Array.isArray(bridge?.capabilities) && bridge.capabilities.includes(name) && /^[a-z][a-z0-9_]{0,31}$/.test(name);
