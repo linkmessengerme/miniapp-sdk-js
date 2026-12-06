@@ -397,3 +397,42 @@ test('closing comes before the app closes, with the reason; LinkMiniApp.close() 
   await g.sdk.close();
   assert.deepEqual(seen, []);
 });
+
+test('screen protection: only on hosts with screen_protection_v1, sent only once the page asks', async t => {
+  const f = await fixture(t, { capabilities: ['back_v1', 'header_v1', 'screen_protection_v1'] });
+  assert.equal(f.sdk.supports('screen_protection_v1'), true);
+  f.sdk.setBackButton('close'); await flush();
+  assert.equal('screen_protection' in f.host.applied[0].state, false); // An app that never asks sends nothing new.
+  f.sdk.setScreenProtection(true); await flush();
+  assert.equal(f.host.applied.at(-1).state.screen_protection, true);
+  assert.equal(f.host.protected, true);
+  assert.equal(f.host.applied.at(-1).state.back_button, 'close'); // Earlier settings are kept.
+  f.sdk.setScreenProtection(false); await flush();
+  assert.equal(f.host.protected, false);
+  assert.throws(() => f.sdk.setScreenProtection('yes'), { code: 'INVALID_HEADER_OPTION' });
+
+  // A host with header_v1 alone: the page learns there is no protection and nothing is sent.
+  const old = await fixture(t);
+  assert.equal(old.sdk.supports('screen_protection_v1'), false);
+  assert.throws(() => old.sdk.setScreenProtection(true), { code: 'SCREEN_PROTECTION_NOT_SUPPORTED' });
+  await flush();
+  assert.equal(old.host.applied.length, 0);
+
+  // Without header_v1 the header itself is missing.
+  const none = await fixture(t, { capabilities: ['back_v1', 'screen_protection_v1'] });
+  assert.equal(none.sdk.supports('screen_protection_v1'), false);
+  assert.throws(() => none.sdk.setScreenProtection(true), { code: 'HEADER_NOT_SUPPORTED' });
+});
+
+test('the reference host rejects a screen protection that is not a boolean', async t => {
+  const f = await fixture(t, { capabilities: ['back_v1', 'header_v1', 'screen_protection_v1'] });
+  const state = { back_button: 'auto', close_confirmation: false, menu_items: [], icons: 'auto', title: 'shown',
+    fullscreen: false, orientation: 'auto', sound_control: false };
+  const packet = (revision, extra) => ({ version: 1, type: 'link-miniapp:header-state', document_id: f.documentId,
+    revision, state: { ...state, ...extra } });
+  assert.equal(f.host.apply(packet(1, { screen_protection: 'true' })), false);
+  assert.equal(f.host.apply(packet(2, {})), true);
+  assert.equal(f.host.protected, false);
+  assert.equal(f.host.apply(packet(3, { screen_protection: true })), true);
+  assert.equal(f.host.protected, true);
+});

@@ -6,6 +6,9 @@
 import { validDocumentId } from './back.js';
 
 export const HEADER_CAPABILITY = 'header_v1';
+// Added after header_v1 itself: a host advertises it next to header_v1 when it keeps
+// `screen_protection` of the state. The field is sent only to such a host.
+export const SCREEN_PROTECTION_CAPABILITY = 'screen_protection_v1';
 export const MAX_MENU_ITEMS = 5;
 export const MAX_MENU_TITLE = 32;
 // A user-perceived character can carry any number of combining marks; this keeps
@@ -79,7 +82,7 @@ export function menuItems(items, failure) {
 
 export function documentHeader(scope, failure) {
   if (documents.has(scope)) return documents.get(scope);
-  let bridge, documentId, origin, identity, detach;
+  let bridge, documentId, origin, identity, detach, protectable = false;
   let stopped = false, scheduled = false, revision = 0, lastEvent = 0, lastSent = JSON.stringify(defaultHeaderState());
   let state = defaultHeaderState();
   const listeners = Object.fromEntries(HEADER_EVENTS.map(event => [event, new Set()]));
@@ -164,6 +167,7 @@ export function documentHeader(scope, failure) {
   const api = {
     get closed() { return stopped; },
     get supported() { return Boolean(bridge) && sameDocument(); },
+    get screenProtectionSupported() { return protectable && Boolean(bridge) && sameDocument(); },
     stop,
     ready,
     connect(next, context) {
@@ -177,6 +181,7 @@ export function documentHeader(scope, failure) {
           !validDocumentId(next.documentId) || typeof next.setHeaderState !== 'function' ||
           typeof next.subscribeHeader !== 'function') return;
       bridge = next; documentId = next.documentId; origin = scope.location?.origin; identity = nextIdentity;
+      protectable = next.capabilities.includes(SCREEN_PROTECTION_CAPABILITY);
       try {
         detach = bridge.subscribeHeader(receive);
         if (typeof detach !== 'function') throw Error();
@@ -206,6 +211,13 @@ export function documentHeader(scope, failure) {
     },
     setOrientation(orientation) {
       option(ORIENTATIONS.includes(orientation)); ready(); change({ orientation });
+    },
+    // No screenshots, recording or mirroring of the page while it is on screen.
+    // Only on hosts with screen_protection_v1, so an older host never sees the field.
+    setScreenProtection(enabled) {
+      option(typeof enabled === 'boolean'); ready();
+      if (!protectable) throw failure('SCREEN_PROTECTION_NOT_SUPPORTED');
+      change({ screen_protection: enabled });
     },
     setSoundControl(enabled) {
       option(typeof enabled === 'boolean'); ready(); change({ sound_control: enabled });

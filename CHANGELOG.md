@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `screen_protection_v1`: `setScreenProtection(true | false)` asks Link to keep
+  the page out of screenshots, screen recordings, mirroring and the recent apps
+  card while the app is on screen. Android blocks screenshots (`FLAG_SECURE`);
+  iOS cannot, and hides the page during recording, mirroring and in the app
+  switcher. Works on hosts that advertise `screen_protection_v1` next to
+  `header_v1`, otherwise throws `SCREEN_PROTECTION_NOT_SUPPORTED`; the new
+  `screen_protection` field of the header state is sent only to such hosts.
 - Docs: on computers, the standard `element.requestFullscreen()` puts a Mini App
   on the whole screen with the Link window, keeping the ⋯ | ⌄ capsule, which
   hides after 3 seconds without mouse movement. No API change. Host rules are in

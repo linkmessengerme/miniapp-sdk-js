@@ -738,6 +738,34 @@ supports this.
   whole screen returns to the in-window capsule.
 - Phones: not used; `fullscreen: true` already covers the screen.
 
+### Screen protection (screen_protection_v1)
+
+A host that keeps the page out of screenshots adds `screen_protection_v1` to
+`capabilities` next to `header_v1`. The page then calls
+`setScreenProtection(true | false)`, and the header state carries
+`"screen_protection": true | false`. The SDK sends the field only to such a
+host and only once the page has called the method; on any other host the call
+throws `SCREEN_PROTECTION_NOT_SUPPORTED` and nothing is sent. A host accepts a
+state without the field (an older SDK) as `false`, and rejects the packet when
+the field is there and not a boolean, as with any other field.
+
+- In effect while this app is on screen and its current document asks for it.
+  Minimized, replaced by another app or closed: no protection. A new document
+  starts from `false`.
+- Keep it while Link is in the background, so the recent apps card is covered
+  too; do not lift it on pause.
+- Android: `FLAG_SECURE` on the Mini App window while the page is shown, held
+  together with Link's own screen security setting, never cleared over it.
+  Screenshots and recordings show black in place of the window; Link sheets over
+  the page are windows of their own.
+- iOS cannot block screenshots. While `UIScreen.isCaptured` (iOS 17+:
+  `sceneCaptureState`), cover the page with a plate saying the content is hidden
+  during screen recording; cover it in the app switcher as well. The page is
+  told after a screenshot was taken, with the header event `screenshot` (decided
+  06.12.2026, not built yet).
+- Computers: macOS `NSWindow.sharingType = .none`, Windows
+  `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` (not built yet).
+
 ## Device extension (unreleased)
 
 `device_v1` gives a page coarse device state so it can save power and keep a game
