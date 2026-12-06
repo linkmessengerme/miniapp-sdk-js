@@ -21,7 +21,8 @@ export const ORIENTATIONS = Object.freeze(['auto', 'portrait', 'landscape']);
 // Names of icons drawn by Link. Pages cannot pass images or URLs.
 export const MENU_ICONS = Object.freeze(['settings', 'info', 'help', 'star', 'bookmark', 'edit',
   'search', 'bell', 'user', 'gift', 'cart', 'list', 'chat', 'sound', 'mute', 'pause', 'play', 'restart', 'rules']);
-export const HEADER_EVENTS = Object.freeze(['menu_item', 'minimize', 'restore', 'pause', 'resume', 'sound', 'closing']);
+export const HEADER_EVENTS = Object.freeze(['menu_item', 'minimize', 'restore', 'pause', 'resume', 'sound', 'closing',
+  'screenshot']);
 // Why the page is not in front: minimized, Link in the background, screen locked,
 // an interruption such as a call or Siri, or a Link overlay (menu, dialog, sheet).
 export const PAUSE_REASONS = Object.freeze(['minimized', 'background', 'locked', 'interrupted', 'overlay']);
@@ -137,6 +138,8 @@ export function documentHeader(scope, failure) {
     if (packet.event === 'menu_item' && !state.menu_items.some(item => item.id === packet.item_id)) return;
     // Sound events matter only to a page that asked for the Link mute item.
     if (packet.event === 'sound') { if (!state.sound_control || packet.muted === muted) return; muted = packet.muted; }
+    // A screenshot is reported only while the page asks for screen protection.
+    if (packet.event === 'screenshot' && state.screen_protection !== true) return;
     // A repeated pause or resume is not reported twice.
     if (packet.event === 'pause') { if (paused) return; paused = true; }
     if (packet.event === 'resume') { if (!paused) return; paused = false; }
@@ -233,6 +236,7 @@ export function documentHeader(scope, failure) {
     onMenuItem: listener => subscribe('menu_item', listener),
     onMinimize: listener => subscribe('minimize', listener),
     onRestore: listener => subscribe('restore', listener),
+    onScreenshot: listener => subscribe('screenshot', listener),
   };
   documents.set(scope, api);
   scope.addEventListener?.('linkminiapp:closed', stop, { once: true });

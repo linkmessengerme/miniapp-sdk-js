@@ -109,6 +109,12 @@ export interface MiniAppSDK {
    * switcher. Throws SCREEN_PROTECTION_NOT_SUPPORTED when
    * `supports('screen_protection_v1')` is false. Default false. */
   setScreenProtection(enabled: boolean): void;
+  /** screen_protection_v1, iOS: called after the user took a screenshot while the page
+   * asked for screen protection. iOS cannot block screenshots, so the picture is
+   * already taken: show a notice or log it. Not called on Android, where the
+   * screenshot is blocked, nor while setScreenProtection(false). Returns an idempotent
+   * unsubscribe. */
+  onScreenshot(listener: () => void): () => void;
   /** Called with true when the user mutes the app in the ⋯ menu, false when sound
    * returns, and once after setSoundControl(true) if the remembered choice is muted. */
   onSoundChange(listener: (muted: boolean) => void): () => void;

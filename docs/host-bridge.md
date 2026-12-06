@@ -760,9 +760,13 @@ the field is there and not a boolean, as with any other field.
   the page are windows of their own.
 - iOS cannot block screenshots. While `UIScreen.isCaptured` (iOS 17+:
   `sceneCaptureState`), cover the page with a plate saying the content is hidden
-  during screen recording; cover it in the app switcher as well. The page is
-  told after a screenshot was taken, with the header event `screenshot` (decided
-  06.12.2026, not built yet).
+  during screen recording; cover it in the app switcher as well. Keep the Link
+  header (✕, ⌄, ⋯) above the plate. After `userDidTakeScreenshotNotification`
+  the page is told with the header event `screenshot`, only while protection is
+  in effect (the picture is already taken):
+  `{"version":1,"type":"link-miniapp:header-event","document_id":"<uuid>","event_id":14,"event":"screenshot"}`.
+  The SDK passes it to `onScreenshot()` listeners, and drops it while the page's
+  state has no `screen_protection: true`. Android never sends it.
 - Computers: macOS `NSWindow.sharingType = .none`, Windows
   `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` (not built yet).
 

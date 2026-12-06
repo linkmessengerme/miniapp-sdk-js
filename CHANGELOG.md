@@ -9,6 +9,8 @@
   switcher. Works on hosts that advertise `screen_protection_v1` next to
   `header_v1`, otherwise throws `SCREEN_PROTECTION_NOT_SUPPORTED`; the new
   `screen_protection` field of the header state is sent only to such hosts.
+  `onScreenshot(listener)`: on iOS the page learns that a screenshot was taken
+  while it asked for protection (header event `screenshot`).
 - Docs: on computers, the standard `element.requestFullscreen()` puts a Mini App
   on the whole screen with the Link window, keeping the ⋯ | ⌄ capsule, which
   hides after 3 seconds without mouse movement. No API change. Host rules are in

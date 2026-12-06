@@ -114,6 +114,8 @@ export function headerHost({ documentId, send = () => {}, close = () => {}, mini
       return true;
     },
     get muted() { return muted; },
+    // iOS cannot block a screenshot: while protection is in effect it tells the page afterwards.
+    screenshot() { if (!closed && !minimized && state.screen_protection === true) event('screenshot'); },
     request(method) {
       if (method !== 'minimize') return { error: { code: 'NOT_SUPPORTED' } };
       return host.minimize() ? { result: {} } : { error: { code: 'MINIMIZE_NOT_AVAILABLE' } };

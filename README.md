@@ -356,6 +356,11 @@ try {
   `performance` is `low`.
 - System Back still reaches `onBack()` in fullscreen: in a game, open the pause
   menu there and return `true`.
+- `supports('screen_protection_v1')`, then `setScreenProtection(true)` while
+  something must not leave the phone (a paid letter) and `false` when it is gone.
+  Android blocks screenshots and recordings. iOS cannot block a screenshot: it
+  hides the page during screen recording and in the app switcher, and calls
+  `onScreenshot(() => …)` after a screenshot so the page can show a notice.
 
 Settings last until the page is reloaded or navigates to another document. The
 user can always close and minimize the app, and the Link menu items always

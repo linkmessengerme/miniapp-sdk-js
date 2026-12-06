@@ -178,7 +178,7 @@ test('old hosts and calls before init() throw HEADER_NOT_SUPPORTED and send noth
   const calls = sdk => [() => sdk.setBackButton('close'), () => sdk.setCloseConfirmation(true),
     () => sdk.setMenuItems([]), () => sdk.setHeaderStyle({ icons: 'dark' }), () => sdk.setFullscreen(true),
     () => sdk.setOrientation('landscape'), () => sdk.setSoundControl(true), () => sdk.onPause(() => {}),
-    () => sdk.onResume(() => {}), () => sdk.onSoundChange(() => {}), () => sdk.onClosing(() => {}), () => sdk.onMenuItem(() => {}), () => sdk.onMinimize(() => {}), () => sdk.onRestore(() => {})];
+    () => sdk.onResume(() => {}), () => sdk.onSoundChange(() => {}), () => sdk.onClosing(() => {}), () => sdk.onMenuItem(() => {}), () => sdk.onMinimize(() => {}), () => sdk.onRestore(() => {}), () => sdk.onScreenshot(() => {})];
   for (const capabilities of [[], ['back_v1'], ['payments_v1']]) {
     const f = await fixture(t, { capabilities });
     for (const call of calls(f.sdk)) assert.throws(call, { name: 'MiniAppError', code: 'HEADER_NOT_SUPPORTED' });
@@ -435,4 +435,24 @@ test('the reference host rejects a screen protection that is not a boolean', asy
   assert.equal(f.host.protected, false);
   assert.equal(f.host.apply(packet(3, { screen_protection: true })), true);
   assert.equal(f.host.protected, true);
+});
+
+test('screenshot: reported only while the page asks for screen protection', async t => {
+  const f = await fixture(t, { capabilities: ['back_v1', 'header_v1', 'screen_protection_v1'] }), seen = [];
+  const off = f.sdk.onScreenshot(() => seen.push('screenshot'));
+  f.host.event('screenshot'); // not asked for: dropped even from a broken host
+  assert.deepEqual(seen, []);
+  f.sdk.setScreenProtection(true); await flush();
+  f.host.screenshot();
+  assert.deepEqual(seen, ['screenshot']);
+  f.host.event('screenshot', { extra: 1 }); // unknown fields: not a valid event
+  assert.deepEqual(seen, ['screenshot']);
+  f.sdk.setScreenProtection(false); await flush();
+  f.host.screenshot(); f.host.event('screenshot');
+  assert.deepEqual(seen, ['screenshot']);
+  f.sdk.setScreenProtection(true); await flush();
+  off(); off();
+  f.host.screenshot();
+  assert.deepEqual(seen, ['screenshot']);
+  assert.throws(() => f.sdk.onScreenshot('nope'), { code: 'INVALID_HEADER_LISTENER' });
 });

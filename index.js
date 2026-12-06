@@ -244,6 +244,7 @@ export function createSDK(scope = globalThis, { apiBaseUrl = DEFAULT_API_BASE } 
     onMenuItem: header.onMenuItem,
     onMinimize: header.onMinimize,
     onRestore: header.onRestore,
+    onScreenshot: header.onScreenshot,
     setHeaderStyle: header.setHeaderStyle,
     setFullscreen: header.setFullscreen,
     setOrientation: header.setOrientation,
