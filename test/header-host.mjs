@@ -38,6 +38,8 @@ export function headerHost({ documentId, send = () => {}, close = () => {}, mini
   const host = {
     get state() { return state; },
     get revision() { return revision; },
+    // Whether the window is kept out of screenshots and recordings now (FLAG_SECURE on Android).
+    get protected() { return state.screen_protection === true; },
     get minimized() { return minimized; },
     get closed() { return closed; },
     get confirmations() { return confirmations; },
@@ -49,6 +51,8 @@ export function headerHost({ documentId, send = () => {}, close = () => {}, mini
           packet.revision <= revision || !next || typeof next !== 'object' ||
           !MODES.includes(next.back_button) || typeof next.close_confirmation !== 'boolean' ||
           !ICONS.includes(next.icons) || !TITLES.includes(next.title) || typeof next.fullscreen !== 'boolean' || !ORIENTATIONS.includes(next.orientation) || typeof next.sound_control !== 'boolean' ||
+          // screen_protection_v1: may be missing (an older SDK), a boolean when there.
+          ('screen_protection' in next && typeof next.screen_protection !== 'boolean') ||
           !validItems(next.menu_items)) return false;
       revision = packet.revision;
       const soundTurnedOn = next.sound_control && !state.sound_control;
@@ -110,6 +114,8 @@ export function headerHost({ documentId, send = () => {}, close = () => {}, mini
       return true;
     },
     get muted() { return muted; },
+    // iOS cannot block a screenshot: while protection is in effect it tells the page afterwards.
+    screenshot() { if (!closed && !minimized && state.screen_protection === true) event('screenshot'); },
     request(method) {
       if (method !== 'minimize') return { error: { code: 'NOT_SUPPORTED' } };
       return host.minimize() ? { result: {} } : { error: { code: 'MINIMIZE_NOT_AVAILABLE' } };

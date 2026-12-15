@@ -100,6 +100,21 @@ export interface MiniAppSDK {
    * remembers the choice per app and reports it with onSoundChange(); the page
    * mutes itself, Link cannot mute a page. Default false. */
   setSoundControl(enabled: boolean): void;
+  /** screen_protection_v1: while true and the app is on screen, Link keeps the page
+   * out of screenshots, screen recordings and mirroring, and out of the card in the
+   * recent apps. Turn it on only for what must not leave the phone, such as a paid
+   * letter, and off again when it is gone. Minimizing, another app and closing lift
+   * it; a reload starts again from false. Android blocks screenshots; iOS cannot:
+   * there the page is hidden during screen recording and mirroring and in the app
+   * switcher. Throws SCREEN_PROTECTION_NOT_SUPPORTED when
+   * `supports('screen_protection_v1')` is false. Default false. */
+  setScreenProtection(enabled: boolean): void;
+  /** screen_protection_v1, iOS: called after the user took a screenshot while the page
+   * asked for screen protection. iOS cannot block screenshots, so the picture is
+   * already taken: show a notice or log it. Not called on Android, where the
+   * screenshot is blocked, nor while setScreenProtection(false). Returns an idempotent
+   * unsubscribe. */
+  onScreenshot(listener: () => void): () => void;
   /** Called with true when the user mutes the app in the ⋯ menu, false when sound
    * returns, and once after setSoundControl(true) if the remembered choice is muted. */
   onSoundChange(listener: (muted: boolean) => void): () => void;
@@ -117,7 +132,8 @@ export interface MiniAppSDK {
   onClosing(listener: (reason: ClosingReason) => void): () => void;
 
   /** Whether a host extension is available: false before init() and on hosts that
-   * do not provide all of it. 'back_v1', 'header_v1', 'device_v1', 'share_v1', … */
+   * do not provide all of it. 'back_v1', 'header_v1', 'device_v1', 'share_v1',
+   * 'screen_protection_v1', … */
   supports(capability: string): boolean;
   /** Coarse device state from device_v1; null before init(), on older hosts and
    * until the host has sent it. */
