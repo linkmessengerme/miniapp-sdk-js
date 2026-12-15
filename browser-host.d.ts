@@ -7,6 +7,6 @@ export interface BrowserHostConnection {
   readonly version: 1;
   /** Also the document_id for back_v1 events on the transferred port. */
   readonly nonce: string;
-  /** Advertise back_v1/payments_v1 only with their complete host contracts. */
+  /** Advertise each capability only with its complete host contract. */
   readonly capabilities?: readonly string[];
 }
