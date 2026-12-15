@@ -77,7 +77,7 @@ events and acknowledges them. Consent and availability are host concerns; the SD
 does not add scopes or call consent endpoints itself. The private SDK adds `pay`.
 See the [browser adapter protocol](browser-host.md) for browser hosts.
 
-## Back extension (unreleased)
+## Back extension (since 0.2.0)
 
 The public and internal SDK expose `onBack(handler): () => void`. Call it after
 `await init()`; the returned function unsubscribes idempotently. A handler returns
@@ -181,7 +181,7 @@ the host deadline. Public tests exercise a native-shaped fixture and real Node
 MessagePorts. Internal packed-consumer tests cover checkout and shared Back.
 These are executable contract examples, not verified native implementations.
 
-## Payments extension (unreleased)
+## Payments extension (private SDK)
 
 `@link-apps/miniapp-internal` adds `pay({ paymentSessionId })`. A compatible host
 exposes `capabilities: Object.freeze(['payments_v1'])` on its injected bridge,
@@ -269,7 +269,7 @@ WebViews. WebView history alone does not define which native screen should close
 A Mini App implemented as a native client module uses that module's native
 navigation stack. The JavaScript SDK and WebView history do not participate.
 
-## Client header and insets (unreleased)
+## Client header and insets (since 0.4.0)
 
 Every Link client draws the Mini App header (Back arrow when shown, title, close
 and action buttons) as a transparent overlay above the page. The page fills the
@@ -387,7 +387,7 @@ classes for both patterns, `link-miniapp-page` and `link-miniapp-header` in
 - Live update plus `linkminiapp:insets` on every change, and nothing when unchanged.
 - The same behaviour on iOS, Android and Desktop, for every Mini App.
 
-## Header extension (unreleased)
+## Header extension (since 0.5.0)
 
 `header_v1` lets the page ask the client to change its header: the left button,
 a confirmation before closing, own items in the ⋯ menu, minimize events, the
@@ -738,7 +738,7 @@ supports this.
   whole screen returns to the in-window capsule.
 - Phones: not used; `fullscreen: true` already covers the screen.
 
-## Device extension (unreleased)
+## Device extension (since 0.5.0)
 
 `device_v1` gives a page coarse device state so it can save power and keep a game
 smooth. The bridge has `capabilities` including `device_v1`, the same `documentId`
@@ -766,7 +766,7 @@ and repeated states and exposes them only after `init()` in the authorized main
 document. `supports(name)` in the SDK is true only for an extension the host
 provides completely.
 
-## Share extension (unreleased)
+## Share extension (since 0.6.0)
 
 `share_v1` lets a page ask Link to share a link to the same Mini App in Link
 chats. The page never names a URL or a chat. Link builds the link, shows its

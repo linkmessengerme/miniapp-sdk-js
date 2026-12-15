@@ -1,6 +1,6 @@
 # Release verification
 
-## Unreleased Back and payment bridge — 2026-10-28
+## Back and payment bridge (released in 0.2.0) — 2026-10-28
 
 Node.js 24.22.1 verification:
 
@@ -24,7 +24,7 @@ renewal. Packed pair tests verify checkout dismissal precedes app Back, preservi
 the payment state, and cancellation of simultaneous Back/pay waits on teardown.
 
 The protocol and native acceptance requirements are in
-[host-bridge.md](host-bridge.md#back-extension-unreleased). The executable synthetic
+[host-bridge.md](host-bridge.md#back-extension-since-020). The executable synthetic
 host is [`test/back-host.mjs`](../test/back-host.mjs).
 
 No tag or package was published. These local fixtures do not verify Android/iOS
@@ -32,7 +32,7 @@ host support, native Back navigation or a real Test purchase. These Back tests r
 in Node with synthetic fixtures, not in an Android/iOS or production browser
 build. Those checks belong to the client team; hosts must not advertise `back_v1`
 or `payments_v1` before implementing the respective contract. Public 0.1.0 does
-not contain Back; the [public-first release dependency](releasing.md#unreleased-back-and-payment-bridge)
+not contain Back; the [public-first release dependency](releasing.md)
 is still pending. Both working-tree package versions remain 0.1.0.
 
 ## Published 0.1.0 baseline

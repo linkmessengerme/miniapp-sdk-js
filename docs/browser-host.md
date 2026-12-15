@@ -79,7 +79,7 @@ the opener relationship. Live Mini App documents still require HTTPS.
 Bind every bridge request to the actual document and authorized launch.
 Native hosts require their own origin enforcement and device verification.
 
-## Back-capable hosts (unreleased)
+## Back-capable hosts (since 0.2.0)
 
 With `back_v1`, the adapter exposes `documentId`, `subscribeBack` and `ackBack`.
 The document ID is the **hello nonce** from this handshake. Send
@@ -95,7 +95,7 @@ or without the authenticated capability. It forwards only ack envelope fields.
 No `back_ack` request/response pair is created: ack is a one-way event packet,
 separate from normal `request_id` responses.
 
-The trusted opener implements the [complete host state machine](host-bridge.md#back-extension-unreleased):
+The trusted opener implements the [complete host state machine](host-bridge.md#back-extension-since-020):
 one pending event, coalesced taps, at most 1500 ms to receive the matching ack,
 ignore stale answers, preserve the screen on timeout/error and close only on
 `action: 'close'`. Closing emits `link-miniapp:revoked` on the port and ends the
@@ -107,7 +107,7 @@ Use [`test/back-host.mjs`](../test/back-host.mjs) and the MessagePort cases in
 They use synthetic launch data and do not provide an authentication or payment UI.
 For Android/iOS, implement the equivalent native adapter and validate on devices.
 
-## Payment-capable hosts (unreleased)
+## Payment-capable hosts (since 0.2.0)
 
 The adapter exposes a frozen copy of the authenticated handshake's capabilities
 through `window.__LinkMiniAppHost.capabilities`. It never infers payment support
@@ -123,6 +123,6 @@ Checkout has a 30-minute wait instead of the ordinary 8-second request timeout.
 Page teardown, revocation, or acknowledgment of `close` rejects pending checkout
 requests and closes the channel. A timeout never confirms failure or cancels an
 order. The trusted opener must implement the full
-[payment and Back/close contract](host-bridge.md#payments-extension-unreleased),
+[payment and Back/close contract](host-bridge.md#payments-extension-private-sdk),
 including user consent and authorization. This adapter does not supply a payment
 UI, OTP form or native host implementation.

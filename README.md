@@ -82,7 +82,7 @@ Use `context.user` for display. To sign in to your own backend, send `idToken`
 to your HTTPS endpoint, verify it on the server, and create your own session.
 The Mini App never receives the primary Link account token.
 
-## Sharing in Link chats (unreleased)
+## Sharing in Link chats (since 0.6.0)
 
 `share()` opens Link's chat picker with a link to your app and an optional text.
 The user picks chats, may edit the text, and sends. Use it to invite friends to
@@ -176,14 +176,14 @@ close the channel: the host supplies a new launch on the next `init()`.
 Your host must implement the documented protocol. Opening a Mini App URL in an
 ordinary browser does not authorize it. See the browser-host guide for Next.js.
 
-The working-tree browser adapter can forward the private SDK's `pay` extension
-when the trusted host advertises `payments_v1`. This update is unreleased; public
+The browser adapter forwards the private SDK's `pay` extension when the trusted
+host advertises `payments_v1`. Public
 `LinkMiniApp` exposes `init`, `getUserInfo`, `onBack`, `close`, the layout values
 and the header controls, with no private
 `pay`. Payment UI and native Back routing require a compatible host. See the host
 bridge contract for checkout dismissal versus closing the whole Mini App.
 
-## Back (unreleased)
+## Back (since 0.2.0)
 
 Register after initialization, using your own modal/router APIs:
 
@@ -218,7 +218,7 @@ An open native checkout consumes Back first and returns `dismissed` from the
 internal `pay()` method; it does not invoke this handler or cancel the order.
 `LinkMiniApp.close()` remains an explicit request to close the whole Mini App.
 The client team must implement the
-[event/ack protocol](https://github.com/linkmessengerme/miniapp-sdk-js/blob/main/docs/host-bridge.md#back-extension-unreleased)
+[event/ack protocol](https://github.com/linkmessengerme/miniapp-sdk-js/blob/main/docs/host-bridge.md#back-extension-since-020)
 and validate Android/iOS behavior. Local tests do not establish device support.
 
 ## Link header and screen edges
@@ -248,7 +248,7 @@ notch, the rounded corners and the home indicator. Put your own spacing on
 elements inside these two classes: a padding set on them replaces the offsets.
 For elements with `position: fixed`, use the CSS variables directly, for example
 `bottom: var(--link-miniapp-safe-area-bottom, 0px)`; the variables are listed in
-the [host contract](https://github.com/linkmessengerme/miniapp-sdk-js/blob/main/docs/host-bridge.md#client-header-and-insets-unreleased).
+the [host contract](https://github.com/linkmessengerme/miniapp-sdk-js/blob/main/docs/host-bridge.md#client-header-and-insets-since-040).
 Use them rather than `env(safe-area-inset-*)`, which does not know about the
 Link header.
 
@@ -272,7 +272,7 @@ if (import.meta.env.DEV) {
 }
 ```
 
-## Controlling the header (unreleased)
+## Controlling the header (since 0.5.0)
 
 On clients that advertise `header_v1`, a page can change the Link header after
 `init()`. Every call throws `HEADER_NOT_SUPPORTED` on older clients, where the
@@ -360,7 +360,7 @@ try {
 Settings last until the page is reloaded or navigates to another document. The
 user can always close and minimize the app, and the Link menu items always
 remain. See the
-[host contract](https://github.com/linkmessengerme/miniapp-sdk-js/blob/main/docs/host-bridge.md#header-extension-unreleased).
+[host contract](https://github.com/linkmessengerme/miniapp-sdk-js/blob/main/docs/host-bridge.md#header-extension-since-050).
 
 ## Errors
 

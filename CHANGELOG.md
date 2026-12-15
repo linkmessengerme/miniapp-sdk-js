@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 — 2026-12-15
 
+Documentation and package metadata only; no API or behavior change.
+
+- Docs: feature headings say the version that shipped them instead of
+  "unreleased" (Back 0.2.0, header insets 0.4.0, header and device 0.5.0,
+  sharing 0.6.0); the payments extension is marked as private SDK only.
+- Docs, typings and tests use English menu labels.
+- `engines.node` is now `>=20` (the package is used in browsers; Node.js matters
+  only for tests, the preview and the server example). Development still uses
+  Node.js 24 from `.nvmrc`.
 - Docs: on computers, the standard `element.requestFullscreen()` puts a Mini App
   on the whole screen with the Link window, keeping the ⋯ | ⌄ capsule, which
   hides after 3 seconds without mouse movement. No API change. Host rules are in
