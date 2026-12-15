@@ -46,7 +46,7 @@ test('defaults stay with the host until the page changes something', async t => 
   await flush();
   assert.equal(f.host.applied.length, 0);
   assert.deepEqual(f.host.view(), { left: 'auto', title: true, capsule: ['⋯', '⌄'],
-    menu: ['Обновить', 'Поделиться', 'Скопировать ссылку', 'О приложении', 'Пожаловаться', 'Закрыть приложение'] });
+    menu: ['Reload', 'Share', 'Copy link', 'About', 'Report', 'Close app'] });
 });
 
 test('calls in one task produce one packet with the whole state and an increasing revision', async t => {
@@ -54,12 +54,12 @@ test('calls in one task produce one packet with the whole state and an increasin
   f.sdk.setBackButton('close');
   f.sdk.setCloseConfirmation(true);
   f.sdk.setHeaderStyle({ icons: 'light' });
-  f.sdk.setMenuItems([{ id: 'settings', title: '  Настройки игры ', icon: 'settings' }, { id: 'rules', title: 'Правила' }]);
+  f.sdk.setMenuItems([{ id: 'settings', title: '  Game settings ', icon: 'settings' }, { id: 'rules', title: 'Rules' }]);
   await flush();
   assert.equal(f.host.applied.length, 1);
   assert.deepEqual(f.host.applied[0], { version: 1, type: 'link-miniapp:header-state', document_id: f.documentId,
     revision: 1, state: { back_button: 'close', close_confirmation: true, icons: 'light', title: 'shown', fullscreen: false, orientation: 'auto', sound_control: false,
-      menu_items: [{ id: 'settings', title: 'Настройки игры', icon: 'settings' }, { id: 'rules', title: 'Правила' }] } });
+      menu_items: [{ id: 'settings', title: 'Game settings', icon: 'settings' }, { id: 'rules', title: 'Rules' }] } });
   assert.ok(Object.isFrozen(f.host.applied[0]) && Object.isFrozen(f.host.applied[0].state));
   f.sdk.setFullscreen(true); await flush();
   assert.equal(f.host.applied[1].revision, 2);
@@ -71,11 +71,11 @@ test('calls in one task produce one packet with the whole state and an increasin
 test('own menu items come first; Link items always remain', async t => {
   const f = await fixture(t), picked = [];
   f.sdk.onMenuItem(id => picked.push(id));
-  f.sdk.setMenuItems([{ id: 'sound', title: 'Звук', icon: 'sound' }]); await flush();
-  assert.deepEqual(f.host.view().menu.slice(0, 2), ['Звук', 'Обновить']);
-  assert.ok(f.host.view().menu.includes('Закрыть приложение'));
-  f.host.tapMenu('Звук'); assert.deepEqual(picked, ['sound']);
-  f.host.tapMenu('Закрыть приложение'); assert.equal(f.closeCount, 1);
+  f.sdk.setMenuItems([{ id: 'sound', title: 'Sound', icon: 'sound' }]); await flush();
+  assert.deepEqual(f.host.view().menu.slice(0, 2), ['Sound', 'Reload']);
+  assert.ok(f.host.view().menu.includes('Close app'));
+  f.host.tapMenu('Sound'); assert.deepEqual(picked, ['sound']);
+  f.host.tapMenu('Close app'); assert.equal(f.closeCount, 1);
 });
 
 test('every menu listener hears a pick; failing listeners are reported, not fatal', async t => {
@@ -113,9 +113,9 @@ test('menu item validation', async t => {
 test('a host drops items that pretend to be Link items and a stale pick is ignored', async t => {
   const f = await fixture(t), picked = [];
   f.sdk.onMenuItem(id => picked.push(id));
-  f.sdk.setMenuItems([{ id: 'fake', title: 'Закрыть приложение' }, { id: 'real', title: 'Справка' }]); await flush();
+  f.sdk.setMenuItems([{ id: 'fake', title: 'Close app' }, { id: 'real', title: 'Help' }]); await flush();
   assert.deepEqual(f.host.state.menu_items.map(item => item.id), ['real']);
-  const stale = f.host.tapMenu('Справка');
+  const stale = f.host.tapMenu('Help');
   f.sdk.setMenuItems([]); await flush();
   f.send({ ...stale, event_id: stale.event_id + 1 });
   assert.deepEqual(picked, ['real']);
@@ -129,11 +129,11 @@ test('back button modes, header style and fullscreen; close and minimize stay re
   }
   f.sdk.setBackButton('hidden'); await flush();
   assert.equal(f.host.view().left, null);
-  assert.ok(f.host.view().menu.includes('Закрыть приложение'));
+  assert.ok(f.host.view().menu.includes('Close app'));
   assert.deepEqual(f.host.view().capsule, ['⋯', '⌄']);
   f.sdk.setFullscreen(true); await flush();
   assert.deepEqual(f.host.view(), { left: null, title: false, capsule: ['⋯', '✕'],
-    menu: ['«App» · мини-приложение', 'Обновить', 'Поделиться', 'Скопировать ссылку', 'О приложении', 'Пожаловаться', 'Свернуть', 'Закрыть приложение'] });
+    menu: ['«App» · mini app', 'Reload', 'Share', 'Copy link', 'About', 'Report', 'Minimize', 'Close app'] });
   for (const orientation of ['landscape', 'portrait', 'auto']) {
     f.sdk.setOrientation(orientation); await flush(); assert.equal(f.host.state.orientation, orientation);
   }
@@ -307,8 +307,8 @@ test('the title can be removed; Link keeps the name at the top of the menu', asy
   f.sdk.setHeaderStyle({ title: 'hidden' }); await flush();
   assert.deepEqual([f.host.state.icons, f.host.state.title], ['light', 'hidden']); // icons kept
   assert.equal(f.host.view().title, false);
-  assert.equal(f.host.view().menu[0], '«App» · мини-приложение');
-  assert.ok(f.host.view().menu.includes('Закрыть приложение'));
+  assert.equal(f.host.view().menu[0], '«App» · mini app');
+  assert.ok(f.host.view().menu.includes('Close app'));
   f.sdk.setBackButton('hidden'); await flush();
   assert.deepEqual([f.host.view().left, f.host.view().capsule], [null, ['⋯', '⌄']]); // close and minimize stay
   f.sdk.setHeaderStyle({ title: 'shown' }); await flush();
@@ -369,16 +369,16 @@ test('pause and resume carry the reason once; minimize is followed by pause', as
 test('sound: the Link mute item appears only on request and the page learns the remembered choice', async t => {
   const f = await fixture(t), seen = [];
   f.sdk.onSoundChange(muted => seen.push(muted));
-  assert.equal(f.host.view().menu.includes('Без звука'), false);
+  assert.equal(f.host.view().menu.includes('Mute'), false);
   f.host.event('sound', { muted: true }); // not asked for: ignored
   assert.deepEqual(seen, []); assert.equal(f.sdk.isMuted(), false);
   f.sdk.setSoundControl(true); await flush();
   assert.deepEqual(seen, []); // remembered choice: sound on — no change, so nothing reported
-  assert.ok(f.host.view().menu.includes('Без звука'));
-  f.host.tapMenu('Без звука');
+  assert.ok(f.host.view().menu.includes('Mute'));
+  f.host.tapMenu('Mute');
   assert.deepEqual(seen, [true]); assert.equal(f.sdk.isMuted(), true);
-  assert.ok(f.host.view().menu.includes('Включить звук'));
-  f.host.tapMenu('Включить звук');
+  assert.ok(f.host.view().menu.includes('Unmute'));
+  f.host.tapMenu('Unmute');
   assert.deepEqual(seen, [true, false]);
   f.sdk.setSoundControl(false); await flush();
   assert.equal(f.sdk.isMuted(), false);

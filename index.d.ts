@@ -96,7 +96,7 @@ export interface MiniAppSDK {
    * it is open; Link returns to its own orientation on minimize and close.
    * 'auto' (default) follows the device. No effect on desktop. */
   setOrientation(orientation: 'auto' | 'portrait' | 'landscape'): void;
-  /** true adds a Link «Без звука» / «Включить звук» item to the ⋯ menu. Link
+  /** true adds a Link "Mute" / "Unmute" item to the ⋯ menu. Link
    * remembers the choice per app and reports it with onSoundChange(); the page
    * mutes itself, Link cannot mute a page. Default false. */
   setSoundControl(enabled: boolean): void;

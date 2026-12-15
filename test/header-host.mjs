@@ -1,8 +1,8 @@
 // Synthetic host reference for header_v1 contract tests, not a client implementation.
 // It shows what a native host must check itself instead of trusting the page:
 // document, revision, every field and limit, and the rules the page cannot change.
-export const SYSTEM_MENU = Object.freeze(['Обновить', 'Поделиться', 'Скопировать ссылку', 'О приложении',
-  'Пожаловаться', 'Закрыть приложение']);
+export const SYSTEM_MENU = Object.freeze(['Reload', 'Share', 'Copy link', 'About',
+  'Report', 'Close app']);
 const MODES = ['auto', 'back', 'close', 'hidden'];
 const ICONS = ['auto', 'light', 'dark'];
 const MENU_ICONS = ['settings', 'info', 'help', 'star', 'bookmark', 'edit', 'search', 'bell', 'user',
@@ -64,10 +64,10 @@ export function headerHost({ documentId, send = () => {}, close = () => {}, mini
     // What the user sees. Close and minimize are always reachable.
     view() {
       const own = state.menu_items.map(item => item.title);
-      const sound = state.sound_control ? [muted ? 'Включить звук' : 'Без звука'] : [];
-      const menu = [...own, ...SYSTEM_MENU.slice(0, -1), ...sound, ...(state.fullscreen ? ['Свернуть'] : []), SYSTEM_MENU.at(-1)];
+      const sound = state.sound_control ? [muted ? 'Unmute' : 'Mute'] : [];
+      const menu = [...own, ...SYSTEM_MENU.slice(0, -1), ...sound, ...(state.fullscreen ? ['Minimize'] : []), SYSTEM_MENU.at(-1)];
       // Without the title capsule the name and icon head the ⋯ menu, so the app is always identified.
-      const identity = state.fullscreen || state.title === 'hidden' ? ['«App» · мини-приложение'] : [];
+      const identity = state.fullscreen || state.title === 'hidden' ? ['«App» · mini app'] : [];
       if (state.fullscreen) return { left: null, title: false, capsule: ['⋯', '✕'], menu: [...identity, ...menu] };
       const left = state.back_button === 'hidden' ? null : state.back_button === 'auto' ? 'auto' : state.back_button;
       return { left, title: state.title === 'shown', capsule: ['⋯', '⌄'], menu: [...identity, ...menu] };
@@ -77,9 +77,9 @@ export function headerHost({ documentId, send = () => {}, close = () => {}, mini
     tapMenu(title) {
       const item = state.menu_items.find(entry => entry.title === title);
       if (item) return event('menu_item', { item_id: item.id });
-      if (title === 'Закрыть приложение') return host.userClose();
-      if (title === 'Свернуть') return host.minimize();
-      if (state.sound_control && (title === 'Без звука' || title === 'Включить звук')) { muted = !muted; return event('sound', { muted }); }
+      if (title === 'Close app') return host.userClose();
+      if (title === 'Minimize') return host.minimize();
+      if (state.sound_control && (title === 'Mute' || title === 'Unmute')) { muted = !muted; return event('sound', { muted }); }
       return undefined;
     },
     // A close the user started: ✕, the menu, a gesture or Back that ended in close.

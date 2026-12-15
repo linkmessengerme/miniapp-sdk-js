@@ -25,7 +25,7 @@ test("init passes on the start value of the link, and only in its documented sha
   const value = "c.9f0c1e2a-0d0b-4a59-8f6e-0d6f3f1f2a11";
   const f = fixture(); f.launch.ready.start_param = value; f.host.replace(f.launch);
   assert.equal((await f.sdk.init()).startParam, value);
-  for (const bad of ["", "a b", "https://attacker.example/", "javascript:alert(1)", "a/../b", "сериал", "a".repeat(257)]) {
+  for (const bad of ["", "a b", "https://attacker.example/", "javascript:alert(1)", "a/../b", "série", "a".repeat(257)]) {
     const g = fixture(); g.launch.ready.start_param = bad; g.host.replace(g.launch);
     assert.equal((await g.sdk.init()).startParam, undefined, bad);
   }

@@ -69,7 +69,7 @@ export function menuItems(items, failure) {
     ids.add(id);
     if (typeof title !== 'string' || UNSAFE_TEXT.test(title)) invalid();
     const text = title.trim();
-    // Length in user-perceived characters, so an emoji or a Turkmen letter counts once.
+    // Length in user-perceived characters, so an emoji or a letter with combining marks counts once.
     const length = graphemes(text);
     if (length < 1 || length > MAX_MENU_TITLE || text.length > MAX_MENU_TITLE_UNITS) invalid();
     if (icon !== undefined && !MENU_ICONS.includes(icon)) invalid();
