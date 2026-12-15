@@ -176,12 +176,8 @@ close the channel: the host supplies a new launch on the next `init()`.
 Your host must implement the documented protocol. Opening a Mini App URL in an
 ordinary browser does not authorize it. See the browser-host guide for Next.js.
 
-The browser adapter forwards the private SDK's `pay` extension when the trusted
-host advertises `payments_v1`. Public
-`LinkMiniApp` exposes `init`, `getUserInfo`, `onBack`, `close`, the layout values
-and the header controls, with no private
-`pay`. Payment UI and native Back routing require a compatible host. See the host
-bridge contract for checkout dismissal versus closing the whole Mini App.
+Public `LinkMiniApp` exposes `init`, `getUserInfo`, `onBack`, `close`, the layout
+values and the header controls. Native Back routing requires a compatible host.
 
 ## Back (since 0.2.0)
 
@@ -214,8 +210,6 @@ late results are ignored. New Back events are ignored while a timed-out handler
 is still running, so a slow router cannot be invoked twice. Keep handlers quick.
 Duplicate host events do not invoke the handler twice.
 
-An open native checkout consumes Back first and returns `dismissed` from the
-internal `pay()` method; it does not invoke this handler or cancel the order.
 `LinkMiniApp.close()` remains an explicit request to close the whole Mini App.
 The client team must implement the
 [event/ack protocol](https://github.com/linkmessengerme/miniapp-sdk-js/blob/main/docs/host-bridge.md#back-extension-since-020)

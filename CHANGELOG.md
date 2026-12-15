@@ -6,7 +6,9 @@ Documentation and package metadata only; no API or behavior change.
 
 - Docs: feature headings say the version that shipped them instead of
   "unreleased" (Back 0.2.0, header insets 0.4.0, header and device 0.5.0,
-  sharing 0.6.0); the payments extension is marked as private SDK only.
+  sharing 0.6.0).
+- Docs describe only this package: notes about other packages and their
+  extensions are removed.
 - Docs, typings and tests use English menu labels.
 - `engines.node` is now `>=20` (the package is used in browsers; Node.js matters
   only for tests, the preview and the server example). Development still uses
@@ -101,12 +103,10 @@ Documentation and package metadata only; no API or behavior change.
 - Added `back_v1` document/event-bound event acknowledgements, replay protection,
   bounded waits and safe keep-open behavior on errors, timeout or late results.
 - Added native-shaped and MessagePort Back fixtures; documented exact Android/iOS
-  integration requirements and checkout priority. Device support is unverified.
-- Extended the optional browser bridge with authenticated host capabilities and
-  the private SDK's `pay` packet, limited to a checkout-session UUID.
-- Added a separate 30-minute payment wait and invalidation on close/revocation.
-- Documented native payment, Back and close requirements. The public SDK does
-  not expose `pay`; native/device integration remains separately verified.
+  integration requirements. Device support is unverified.
+- Extended the optional browser bridge with authenticated host capabilities.
+- Documented native Back and close requirements; native/device integration
+  remains separately verified.
 - Development requires Node.js 24.22.1 or later.
 
 ## 0.1.0 — 2026-10-22

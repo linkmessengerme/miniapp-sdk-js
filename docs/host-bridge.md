@@ -74,12 +74,12 @@ assumes `profile` only, and `getUserInfo()` requires the newer access-token fiel
 
 The public SDK requests `init` and `close` and, with `back_v1`, subscribes to Back
 events and acknowledges them. Consent and availability are host concerns; the SDK
-does not add scopes or call consent endpoints itself. The private SDK adds `pay`.
+does not add scopes or call consent endpoints itself.
 See the [browser adapter protocol](browser-host.md) for browser hosts.
 
 ## Back extension (since 0.2.0)
 
-The public and internal SDK expose `onBack(handler): () => void`. Call it after
+The SDK exposes `onBack(handler): () => void`. Call it after
 `await init()`; the returned function unsubscribes idempotently. A handler returns
 `true` (it closed a modal or navigated its router) or `false` (root: close the Mini
 App). The latest active subscription across all SDK instances in the document
@@ -131,7 +131,7 @@ SDK → same host/document, via `ackBack`:
 
 `event_id` is a strictly increasing positive safe integer (`1` through
 `Number.MAX_SAFE_INTEGER`), not a request UUID. Never reuse it for a new gesture.
-Keep `request_id` correlation for `init`/`pay`/`close` separate from Back IDs. A
+Keep `request_id` correlation for `init`/`close` separate from Back IDs. A
 retry uses exactly the original document/event IDs. Only the host creates these
 IDs; the Mini App cannot choose the document, app, account or native screen.
 
@@ -176,91 +176,24 @@ the page is alive. SDK registration failures/ack transport failures invalidate
 the local dispatcher rather than expose native error details.
 
 The synthetic host in [`test/back-host.mjs`](../test/back-host.mjs) implements
-event IDs, single pending event, retries, ack validation, checkout priority and
-the host deadline. Public tests exercise a native-shaped fixture and real Node
-MessagePorts. Internal packed-consumer tests cover checkout and shared Back.
+event IDs, single pending event, retries, ack validation and the host deadline. Public tests exercise a native-shaped fixture and real Node
+MessagePorts.
 These are executable contract examples, not verified native implementations.
 
-## Payments extension (private SDK)
-
-`@link-apps/miniapp-internal` adds `pay({ paymentSessionId })`. A compatible host
-exposes `capabilities: Object.freeze(['payments_v1'])` on its injected bridge,
-alongside `request`. Missing capability means `PAYMENTS_NOT_SUPPORTED`; the SDK
-does not send `pay` to older hosts. Advertising the capability is not a payment
-grant and does not replace server authorization.
-
-Request:
-
-```json
-{
-  "version": 1,
-  "request_id": "<request-uuid>",
-  "method": "pay",
-  "params": { "checkout_session_id": "<checkout-uuid-from-merchant-backend>" }
-}
-```
-
-Response:
-
-```json
-{
-  "version": 1,
-  "request_id": "<same-request-uuid>",
-  "result": {
-    "order_id": "<order-uuid>",
-    "outcome": "completed",
-    "payment_state": "ORDER_STATUS_PAID",
-    "fulfillment_state": "FULFILLMENT_STATUS_PENDING"
-  }
-}
-```
-
-Alternatively return `error: { code: '<STABLE_CODE>' }`, with no result. Never
-include OTP, raw phone, provider proofs or Link credentials. `outcome` is
-`completed`, `pending` or `dismissed`. Order and fulfillment states use the
-gateway enum names, excluding UNSPECIFIED. Completed requires PAID; pending
-requires OPEN or PROCESSING. Dismissed can accompany any valid order state,
-including PAID: it describes the UI, not cancellation or refund.
-
-The host validates the actual app/environment/user/origin and main document,
-not values supplied by JS. It calls the native checkout API
-using its Link session, and obtains consent and OTP in native
-UI. Only the Mini App backend creates the order; its OAuth `payments` token is
-never passed to the web page. Fulfillment is confirmed by that backend.
-
-Allow only one visible checkout per document. The SDK shares concurrent calls
-for the same session and rejects another session with `PAYMENT_IN_PROGRESS`.
-Enforce the same restriction in the host. The extension waits up to 30 minutes;
-ordinary init/close requests retain their short timeout. A timeout is not a
-payment result and must not trigger an automatic new purchase or cancellation.
-Recover the existing checkout through the status API.
-
-Return only to the initiating document. A refreshed launch ID for the same
-identity is allowed. Navigation, closing the Mini App, revocation and account
-changes invalidate delivery of the result. Emit `linkminiapp:closed` on teardown
-if the document remains alive. The SDK also checks the current launch after the
-response before exposing a safe, immutable result.
-
-## Native Back, checkout dismissal and Mini App close
+## Native Back and Mini App close
 
 These are integration requirements for the client team; this package does not
 implement or certify Android/iOS screen navigation.
 
-- Back/swipe on the checkout closes that native screen and resolves `pay` with
-  `dismissed` and the latest known order state. Keep the underlying Mini App open.
-  Continue recovery of an already accepted payment; do not cancel the order.
-- Otherwise, on a `back_v1` document with the SDK listener installed, use the
-  event/ack contract above. The Mini App decides modal/router/root; the host closes
-  only on `close`. Do not also navigate WebView history. Android system Back,
-  toolbar Back and iOS back/swipe must all follow this decision. If a native
-  interactive swipe cannot wait for the ack, disable that pop gesture in this
-  container and route Back through a control that can wait.
-- Serialize opening/dismissing checkout with pending Back. A `pay` request may
-  wait while a Back decision is pending, but checkout must not appear over that
-  decision. If Back closes the Mini App, discard the queued UI and payment result.
+- On a `back_v1` document with the SDK listener installed, use the event/ack
+  contract above. The Mini App decides modal/router/root; the host closes only on
+  `close`. Do not also navigate WebView history. Android system Back, toolbar Back
+  and iOS back/swipe must all follow this decision. If a native interactive swipe
+  cannot wait for the ack, disable that pop gesture in this container and route
+  Back through a control that can wait.
 - `LinkMiniApp.close()` is an explicit request to close the whole Mini App. The
-  host tears down the screen/bridge; pending `pay` calls fail with ACCESS_REVOKED.
-  A button inside the page can use its own router/history for an in-app Back.
+  host tears down the screen/bridge. A button inside the page can use its own
+  router/history for an in-app Back.
 
 `onBack` subscribes to host gestures; it is not an imperative `back()` command.
 The separate store bridge's `linkstore:back` protocol does not apply to Mini App
@@ -829,7 +762,7 @@ Rules:
 
 - Only the authorized main document of a visible, front Mini App. One picker
   per document: answer a second request with `SHARE_IN_PROGRESS`.
-- Require a recent user tap in the page, as for `pay`, and answer
+- Require a recent user tap in the page and answer
   `USER_GESTURE_REQUIRED` otherwise. Opening the picker on page load or on a
   timer is not allowed.
 - While the picker is open the page is covered: send `pause` with reason

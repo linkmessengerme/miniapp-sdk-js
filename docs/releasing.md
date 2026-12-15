@@ -8,17 +8,14 @@ disabled. See [verification status](verification.md).
 
 Version 0.6.0 adds `share()` and `share_v1`. It changes no existing behavior:
 until a Link client advertises `share_v1` for an app that enabled sharing,
-`share()` rejects with `SHARE_NOT_SUPPORTED` and sends nothing. Publish it
-before the internal SDK release that pins this exact version; an application
-gets `share()` through the internal SDK only after that bump. Link clients
+`share()` rejects with `SHARE_NOT_SUPPORTED` and sends nothing. Link clients
 advertise the capability independently of this release.
 
 ## 0.5.1: header and device transport errors
 
 Version 0.5.1 fixes only the error code after a failed `header_v1` or `device_v1`
 transport: `HEADER_NOT_SUPPORTED` / `DEVICE_NOT_SUPPORTED` instead of
-`ACCESS_REVOKED`. The API and the host contract are unchanged. Publish it before
-the internal SDK release that pins this exact version.
+`ACCESS_REVOKED`. The API and the host contract are unchanged.
 
 ## 0.5.0: header control and device state
 
@@ -29,37 +26,25 @@ and closing events) and `device_v1` (`getDevice()`, `onDeviceChange()`,
 capability, so the release changes nothing for existing pages. `getInsets()` gains
 the additive `controls` field, and `onInsetsChange()` listeners now run once per
 frame in `requestAnimationFrame` instead of synchronously inside the event.
-Publish it before the internal SDK release that pins this exact version. Link
-clients advertise the capabilities independently of this release.
+Link clients advertise the capabilities independently of this release.
 
 ## 0.4.0: Link header and screen edges
 
 Version 0.4.0 adds `ui.css`, `getInsets()`, `onInsetsChange()` and the header
 preview. It changes no existing behavior: without the host's CSS variables every
-value is 0. Publish it before the internal SDK release that pins this exact
-version. Link clients define the variables independently of this release.
+value is 0. Link clients define the variables independently of this release.
 
 ## 0.3.0: start value of a link
 
 Version 0.3.0 adds the optional `startParam` to the `init()` context. It changes
-no existing behavior. Publish it before the internal SDK release that pins this
-exact version; an application gets `startParam` through the internal SDK only
-after that bump. Hosts start sending `start_param` independently of this release.
+no existing behavior. Hosts start sending `start_param` independently of this release.
 
-## 0.2.0: Back and payment bridge
+## 0.2.0: Back
 
-Version 0.2.0 adds `onBack`, `back_v1` and the browser payment bridge to the
-published 0.1.0 baseline. Do not overwrite that release. Publish 0.2.0 first, then update
-the internal SDK's exact public dependency and lockfile to it before its Git
-release. Until then internal `onBack` deliberately throws `BACK_NOT_SUPPORTED`
-on its declared 0.1.0 core; native `pay` remains compatible with that core.
-
-Run both packages' `npm run check` and, from the internal repository,
-`npm run test:package -- ../link-miniapp-js` to check two real local archives with
-Back/checkout over MessagePort. These commands do not publish, tag or change
-dependencies. The local pair's temporary archive installation is not proof that
-the declared registry dependency already contains Back. Native client acceptance
-is a separate prerequisite for advertising the capabilities in released clients.
+Version 0.2.0 adds `onBack`, `back_v1` and authenticated host capabilities in the
+browser adapter to the published 0.1.0 baseline. Do not overwrite that release.
+Native client acceptance is a separate prerequisite for advertising the
+capabilities in released clients.
 
 ## Verify the candidate
 

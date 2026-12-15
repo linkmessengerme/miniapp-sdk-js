@@ -1,39 +1,31 @@
 # Release verification
 
-## Back and payment bridge (released in 0.2.0) — 2026-10-28
+## Back (released in 0.2.0) — 2026-10-28
 
 Node.js 24.22.1 verification:
 
 | Check | Result |
 | --- | --- |
 | Public SDK/adapter tests | 54 passed |
-| Internal payment/lifecycle/old-core tests | 21 passed |
-| Both installed local archives, Back/checkout over real Node MessagePort | 6 integration tests passed |
-| TypeScript (including examples and packed consumer declarations) | Passed for both packages |
+| TypeScript (including examples and packed consumer declarations) | Passed |
 | Public tarball installation | Passed; 9 package files, including the Back dispatcher |
-| Internal tarball with actual installed public 0.1.0 | Passed; pay works, onBack throws BACK_NOT_SUPPORTED |
 
-Run `npm run check` in each repository and
-`npm run test:package -- ../link-miniapp-js` in the internal repository.
+Run `npm run check`.
 
 Back coverage includes modal → router → root, no handler, stack/unsubscribe,
 cross-instance dispatch, duplicate/out-of-order events, malformed/foreign packets,
 SDK/host deadlines (including delayed timer callbacks), errors and late results,
 close from inside a handler, navigation, revocation, identity changes and launch
-renewal. Packed pair tests verify checkout dismissal precedes app Back, preserving
-the payment state, and cancellation of simultaneous Back/pay waits on teardown.
+renewal.
 
 The protocol and native acceptance requirements are in
 [host-bridge.md](host-bridge.md#back-extension-since-020). The executable synthetic
 host is [`test/back-host.mjs`](../test/back-host.mjs).
 
-No tag or package was published. These local fixtures do not verify Android/iOS
-host support, native Back navigation or a real Test purchase. These Back tests ran
-in Node with synthetic fixtures, not in an Android/iOS or production browser
-build. Those checks belong to the client team; hosts must not advertise `back_v1`
-or `payments_v1` before implementing the respective contract. Public 0.1.0 does
-not contain Back; the [public-first release dependency](releasing.md)
-is still pending. Both working-tree package versions remain 0.1.0.
+These local fixtures do not verify Android/iOS host support or native Back
+navigation. These Back tests ran in Node with synthetic fixtures, not in an
+Android/iOS or production browser build. Those checks belong to the client team;
+hosts must not advertise `back_v1` before implementing its contract.
 
 ## Published 0.1.0 baseline
 
