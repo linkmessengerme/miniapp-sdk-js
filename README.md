@@ -284,8 +284,8 @@ changes for this page; `ACCESS_REVOKED` means only that the visit has ended
 await LinkMiniApp.init();
 try {
   LinkMiniApp.setMenuItems([
-    { id: 'settings', title: 'Настройки', icon: 'settings' },
-    { id: 'rules', title: 'Правила' },
+    { id: 'settings', title: 'Settings', icon: 'settings' },
+    { id: 'rules', title: 'Rules' },
   ]);
   LinkMiniApp.onMenuItem(id => openScreen(id));
   LinkMiniApp.setCloseConfirmation(true);     // unsaved changes
@@ -345,7 +345,7 @@ try {
 - `onPause(reason => …)` / `onResume()` tell when the page is covered or hidden:
   minimized, Link in the background, the screen locked, a call, or a Link menu or
   dialog over the page. Pause a game there.
-- `setSoundControl(true)` adds «Без звука» to the ⋯ menu; Link remembers the
+- `setSoundControl(true)` adds "Mute" to the ⋯ menu; Link remembers the
   choice and reports it with `onSoundChange(muted => …)`. Mute yourself: Link
   cannot mute a page.
 - `onClosing(reason => …)` runs just before the app closes; save within about

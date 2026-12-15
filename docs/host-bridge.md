@@ -403,7 +403,7 @@ client decides how to draw it and enforces the rules below itself.
 - The page cannot change the title, the app icon, the verified mark or the test
   label. It may hide the title capsule as a whole; Link then shows the icon and
   name as the first, non-interactive row of the ⋯ menu, and for a Test launch
-  keeps a small amber "тест" label next to the capsule.
+  keeps a small amber "Test" label next to the capsule.
 - The close confirmation is a Link dialog with fixed text. Close is always one of
   its buttons. It never appears for a close the user did not start.
 - Settings belong to one document. A full navigation, a reload, a new document ID,
@@ -433,7 +433,7 @@ hosts keep their behaviour.
 ```json
 {"version":1,"type":"link-miniapp:header-state","document_id":"<document-uuid>","revision":3,
  "state":{"back_button":"auto","close_confirmation":false,"icons":"auto","title":"shown","fullscreen":false,
-          "orientation":"auto","menu_items":[{"id":"settings","title":"Настройки","icon":"settings"}]}}
+          "orientation":"auto","menu_items":[{"id":"settings","title":"Settings","icon":"settings"}]}}
 ```
 
 The packet always carries the whole state. `revision` is a strictly increasing
@@ -607,8 +607,8 @@ System gestures in fullscreen:
 - Menu rows are at least 44 pt high in every orientation. When a landscape column
   does not fit the screen height, that column scrolls; the identity row (icon and
   name) heads the left column.
-- Accessibility labels: «Назад», «Закрыть», «Ещё», «Свернуть». With the title
-  hidden or in fullscreen, «Ещё» also names the app («Ещё, Hayrat»). The identity
+- Accessibility labels: "Back", "Close", "More", "Minimize" (in the user's language). With the title
+  hidden or in fullscreen, "More" also names the app ("More, Example Game"). The identity
   row in the menu is a heading. Own menu items are read by their titles.
 - With a larger text size the header row and the menu rows grow and the variables
   change; titles that do not fit end with an ellipsis, never clipped.
@@ -689,8 +689,8 @@ checks. It is an executable contract example, not a client implementation.
   sends `pause` with the reason that made the set non-empty and `resume` when the
   set is empty again; reason changes in between are not sent. Send `pause` before
   the overlay or animation appears. After `minimize` the host also sends `pause`.
-- `sound`: with `sound_control: true` in the state, the host adds «Без звука» /
-  «Включить звук» to the system group of the ⋯ menu, remembers the choice per app
+- `sound`: with `sound_control: true` in the state, the host adds "Mute" /
+  "Unmute" to the system group of the ⋯ menu, remembers the choice per app
   and user on the device, sends the remembered value right after `sound_control`
   turns on, and again on every toggle. The page mutes itself. On iOS, run Mini App
   WebViews in the `.ambient` audio session category, so the ring/silent switch
@@ -724,14 +724,14 @@ supports this.
   takes no clicks. The controls rectangle (`--link-miniapp-controls-*`,
   `getHeaderLayout().controls`) does not change when it hides. With Reduce
   Motion, no animation.
-- On every entry, show for 3 seconds «{app name} на весь экран · Esc — выйти»,
+- On every entry, show for 3 seconds "{app name} is full screen · Esc to exit",
   so a full-screen page cannot pass itself off as Link or the system.
 - Leaving is always possible: Escape (consumed by the host, not sent to the page
-  and not a `back_v1` gesture), «Выйти из полноэкранного режима» at the top of
+  and not a `back_v1` gesture), "Exit full screen" at the top of
   the Link group of the ⋯ menu, ⌃⌘F / F11, and ⌄, which leaves and minimizes.
   The host also leaves on minimize, switching to another app, close, sign-out
   and account switch.
-- «На весь экран» in the ⋯ menu and ⌃⌘F / F11 appear only for an app that
+- "Full screen" in the ⋯ menu and ⌃⌘F / F11 appear only for an app that
   called `requestFullscreen()` during this launch, so the user can go back after
   Escape.
 - `fullscreen: true` in the header state and this mode coexist: leaving the
