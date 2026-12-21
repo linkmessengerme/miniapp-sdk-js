@@ -2,6 +2,9 @@
 
 ## 0.7.0 — 2026-12-21
 
+0.6.1 was not published to npm; its documentation and metadata changes ship
+in 0.7.0.
+
 - `open_link_v1`: `openLink(url)` asks "Open {host} outside Link?" and opens
   the address in the browser; Link's own links open inside Link without a
   question. Returns `{ outcome: 'opened' | 'cancelled' }`.
