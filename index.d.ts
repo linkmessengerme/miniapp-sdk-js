@@ -148,15 +148,14 @@ export interface MiniAppSDK {
    */
   openLink(url: string): Promise<OpenLinkResult>;
   /**
-   * download_v1: Link asks "Download {fileName}?", then downloads the file
-   * itself, without the page's cookies, and saves it with the system's tools.
-   * The origin of `url` must be in the app's download addresses set in Console;
-   * Link shows progress and errors itself. Call it from a tap: without a user
+   * download_v1: Link asks "Download {fileName} from {host}?", then downloads
+   * the file itself, without the page's cookies, and saves it with the system's
+   * tools. Any https address works; Link shows progress and errors itself. Call it from a tap: without a user
    * gesture it fails with USER_GESTURE_REQUIRED. Rejects with
-   * DOWNLOAD_NOT_SUPPORTED when `supports('download_v1')` is false (no download
-   * addresses, or an older client), DOWNLOAD_IN_PROGRESS while the question is
-   * on screen and INVALID_DOWNLOAD_REQUEST for invalid options, an origin
-   * outside the list or a file type that installs or runs code.
+   * DOWNLOAD_NOT_SUPPORTED when `supports('download_v1')` is false (an older
+   * client), DOWNLOAD_IN_PROGRESS while the question is on screen and
+   * INVALID_DOWNLOAD_REQUEST for invalid options or a file type that installs
+   * or runs code.
    */
   downloadFile(options: DownloadOptions): Promise<DownloadResult>;
 }
@@ -167,8 +166,8 @@ export interface OpenLinkResult {
 }
 
 export interface DownloadOptions {
-  /** Absolute https address up to 2048 characters whose origin is in the app's
-   * download addresses. Signed links usually live minutes: get it before the tap. */
+  /** Absolute https address up to 2048 characters. Signed links usually live
+   * minutes: get it before the tap. */
   readonly url: string;
   /** The name to save under, 1 to 255 characters: no `/`, `\`, control or bidi
    * characters, not `.` or `..`. Installers, scripts and Office files with macros
