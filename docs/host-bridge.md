@@ -772,3 +772,122 @@ Rules:
 - The SDK waits up to 10 minutes. After that it reports `HOST_TIMEOUT`; the
   host closes the picker at the same time or answers the next request with
   `SHARE_IN_PROGRESS` while it is still open.
+
+## New windows and navigation outside the app
+
+A Mini App container has no new windows. A navigation of the main document to an
+address outside `allowed_origins` is not loaded: the host asks
+"Open {host} outside Link?" and, if the user agrees, opens the address in the
+system browser. A request for a new window (`target="_blank"`, `window.open()`)
+is handled the same way when its address is outside `allowed_origins`; when it
+is inside, the host navigates the main document there. This applies to every
+host, with or without the extensions below. `{host}` is shown in its ASCII
+(punycode) form, so that look-alike letters cannot imitate another site.
+
+The host never saves a file the WebView starts to download by itself: a
+response with `Content-Disposition: attachment` or a type the WebView cannot
+show, `<a download>`, a `blob:` or `data:` address. Cancel such downloads
+(Android: no `DownloadListener`; Apple platforms: `WKDownload` cancelled, the
+navigation response not turned into a download). A page gets files to the user
+only through `download_file`, where the host checks the origin, the name and
+the type. Otherwise a page could skip all of these checks.
+
+## Open link and download extensions (since 0.7.0)
+
+`open_link_v1` lets a page ask Link to open an address outside the Mini App, and
+`download_v1` to download a file. In both cases Link asks the user with its own
+question; the page learns only the answer.
+
+Common rules:
+
+- Only the authorized main document of a visible, front Mini App.
+- Require a recent user tap in the page (about 5 seconds, as for `share`) and
+  answer `USER_GESTURE_REQUIRED` otherwise.
+- One question per method per document: answer a second request with
+  `OPEN_LINK_IN_PROGRESS` or `DOWNLOAD_IN_PROGRESS`. The two methods and `share`
+  do not block each other.
+- While the question is on screen the page is covered: send `pause` with reason
+  `overlay` (header_v1) and `resume` when it closes.
+- Navigation, closing, revocation or another account: close the question and do
+  not answer. Emit `linkminiapp:closed` if the document stays alive.
+- The SDK waits up to 10 minutes, then reports `HOST_TIMEOUT`.
+- Validate `params` again by the rules below. Never trust the SDK's checks.
+
+`url` in both methods is an absolute `https:` address without a user name or
+password, at most 2048 characters, in the form the WHATWG URL parser produces
+(`new URL(url).href === url`). The SDK sends it in that form.
+
+### open_link_v1
+
+Advertise `open_link_v1` on every launch; the app needs no setting. The user
+agrees to each address anyway.
+
+```json
+{ "version": 1, "request_id": "<request-uuid>", "method": "open_link", "params": { "url": "https://example.com/docs" } }
+```
+
+`params` has only `url`. What the host does:
+
+1. A Link link (host `linkm.me`) that Link can open itself, such as a chat, a
+   profile, a post or a Mini App `/miniapps/<slug>`, opens inside Link without
+   the question, as when the link is tapped in a chat. The Mini App is
+   minimized, not closed. Answer `opened`.
+2. Any other address, including one inside `allowed_origins`: the question
+   "Open {host} outside Link?" as for a navigation. On consent open it in the
+   system browser and answer `opened`; otherwise `cancelled`.
+
+Errors: `INVALID_URL`, `OPEN_LINK_IN_PROGRESS`, `USER_GESTURE_REQUIRED`,
+`OPEN_LINK_NOT_SUPPORTED`, `ACCESS_REVOKED`.
+
+### download_v1
+
+The READY launch may carry `web.download_origins`: the origins the app's files
+are served from (`https://host[:port]`, at most 5), set in Console for Test and
+Live; Live passes review. The field is absent when the list is empty. Advertise
+`download_v1` only when it is present.
+
+```json
+{
+  "version": 1,
+  "request_id": "<request-uuid>",
+  "method": "download_file",
+  "params": { "url": "https://files.example.com/f/abc", "file_name": "report.pdf" }
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `url` | as above, and its origin is exactly one of `web.download_origins` |
+| `file_name` | 1–255 Unicode code points, well-formed UTF-16, not only whitespace, not `.` or `..`; no `/`, `\`, C0/C1 controls, bidi embeddings, overrides or isolates (U+202A–U+202E, U+2066–U+2069); its extension is not blocked (below) |
+
+Blocked extensions, compared case-insensitively after trailing dots and spaces
+are removed: `apk aab apks xapk ipa exe msi msix appx bat cmd com scr pif cpl ps1
+vbs vbe js jse wsf hta lnk reg jar dmg pkg mpkg app command deb rpm appimage`
+and Office files with macros `docm dotm xlsm xltm xlam pptm potm ppam`
+(`BLOCKED_EXTENSIONS` in `links.js`).
+
+What the host does:
+
+1. Show its own confirmation "Download {file_name}?" with the app's name. On
+   refusal answer `cancelled`.
+2. On consent answer `started` and begin at once: file links are usually
+   signed and live minutes.
+3. Download with its own HTTP client: `GET` without the WebView's cookies,
+   without `Authorization`, `Referer` or any header from the page. At most 5
+   redirects, each to an origin in `web.download_origins`; any other redirect
+   or a status other than 200 is a failed download.
+4. Save under `file_name`, adjusted only as the file system requires (and with a
+   suffix on a name clash). The file type comes from the extension of
+   `file_name`, never from `Content-Type`, so a name that looks like a document
+   cannot open an installer. Mark the file as downloaded from the internet
+   where the system has such a mark (`com.apple.quarantine` on macOS, the
+   `Zone.Identifier` stream on Windows).
+5. Show progress and failures in Link's own interface. Nothing more is sent to
+   the page.
+
+Errors: `INVALID_DOWNLOAD_REQUEST` (including an origin outside the list or a
+blocked extension), `DOWNLOAD_IN_PROGRESS`, `USER_GESTURE_REQUIRED`,
+`DOWNLOAD_NOT_SUPPORTED`, `ACCESS_REVOKED`.
+
+The browser adapter forwards `open_link` and `download_file` only when the
+trusted opener advertises the capability; a browser host follows the same rules.

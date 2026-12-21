@@ -290,3 +290,35 @@ test('browser hosts without share_v1 and invalid share params receive nothing', 
   await new Promise(resolve => setTimeout(resolve, 10));
   assert.equal(received, 0);
 });
+
+const linkPackets = {
+  open_link: { params: { url: 'https://example.com/docs' }, outcome: 'opened', capability: 'open_link_v1',
+    unsupported: /OPEN_LINK_NOT_SUPPORTED/, invalid: /INVALID_URL/, bad: [undefined, {}, { url: 'http://example.com/' }, { url: 'https://Example.com/' }, { url: 'https://example.com/', x: 1 }] },
+  download_file: { params: { url: 'https://files.example.com/f/a', file_name: 'a.pdf' }, outcome: 'started', capability: 'download_v1',
+    unsupported: /DOWNLOAD_NOT_SUPPORTED/, invalid: /INVALID_DOWNLOAD_REQUEST/, bad: [undefined, { url: 'https://files.example.com/f/a' },
+      { url: 'https://files.example.com/f/a', file_name: 'a.apk' }, { url: 'https://files.example.com/f/a', fileName: 'a.pdf' }] },
+};
+
+for (const [method, c] of Object.entries(linkPackets)) {
+  test(`${method} goes through the document port with only its params`, async t => {
+    const f = paymentConnection(t, [c.capability]);
+    const packet = { version: 1, request_id: randomUUID(), method, params: c.params };
+    const pending = f.bridge.request({ ...packet, token: 'secret' });
+    const [sent] = await once(f.port, 'message');
+    assert.deepEqual(sent, packet);
+    f.port.postMessage({ version: 1, request_id: sent.request_id, result: { outcome: c.outcome } });
+    assert.deepEqual((await pending).result, { outcome: c.outcome });
+  });
+
+  test(`browser hosts without ${c.capability} and invalid ${method} params receive nothing`, async t => {
+    const old = paymentConnection(t, ['share_v1']);
+    await assert.rejects(old.bridge.request({ version: 1, request_id: randomUUID(), method, params: c.params }), c.unsupported);
+    const f = paymentConnection(t, [c.capability]);
+    for (const params of c.bad) {
+      await assert.rejects(f.bridge.request({ version: 1, request_id: randomUUID(), method, params }), c.invalid, JSON.stringify(params));
+    }
+    let received = 0; f.port.on('message', () => { received++; });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(received, 0);
+  });
+}
