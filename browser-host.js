@@ -2,10 +2,17 @@
 // is unchanged. Only a document-bound MessagePort carries scoped credentials.
 import { BACK_CAPABILITY, isBackEvent, isBackAck } from './back.js';
 import { SHARE_CAPABILITY, SHARE_TIMEOUT_MS, isShareParams } from './share.js';
+import { OPEN_LINK_CAPABILITY, DOWNLOAD_CAPABILITY, LINK_TIMEOUT_MS, isOpenLinkParams, isDownloadParams } from './links.js';
 
 const PAYMENTS_CAPABILITY = 'payments_v1';
 const CHECKOUT_TIMEOUT_MS = 30 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// Requests a page starts from a tap: the parameter check, the capability, the error codes and the wait.
+const TAP_METHODS = {
+  share: { valid: isShareParams, capability: SHARE_CAPABILITY, invalid: 'INVALID_SHARE_REQUEST', unsupported: 'SHARE_NOT_SUPPORTED', timeout: SHARE_TIMEOUT_MS },
+  open_link: { valid: isOpenLinkParams, capability: OPEN_LINK_CAPABILITY, invalid: 'INVALID_URL', unsupported: 'OPEN_LINK_NOT_SUPPORTED', timeout: LINK_TIMEOUT_MS },
+  download_file: { valid: isDownloadParams, capability: DOWNLOAD_CAPABILITY, invalid: 'INVALID_DOWNLOAD_REQUEST', unsupported: 'DOWNLOAD_NOT_SUPPORTED', timeout: LINK_TIMEOUT_MS },
+};
 
 export function installBrowserHost(scope = globalThis, { hostOrigin } = {}) {
   if (scope.__LinkMiniAppHost || !scope.opener || scope.top !== scope) return false;
@@ -72,7 +79,8 @@ export function installBrowserHost(scope = globalThis, { hostOrigin } = {}) {
         event_id: packet.event_id, action: packet.action });
     },
     async request(packet) {
-      if (closed || packet?.version !== 1 || !['init', 'close', 'pay', 'share'].includes(packet.method) || typeof packet.request_id !== 'string') throw Error('ACCESS_REVOKED');
+      const tap = Object.hasOwn(TAP_METHODS, packet?.method) ? TAP_METHODS[packet.method] : undefined;
+      if (closed || packet?.version !== 1 || !(tap || ['init', 'close', 'pay'].includes(packet.method)) || typeof packet.request_id !== 'string') throw Error('ACCESS_REVOKED');
       const forwarded = { version: 1, request_id: packet.request_id, method: packet.method };
       if (packet.method === 'pay') {
         const params = packet.params;
@@ -81,16 +89,16 @@ export function installBrowserHost(scope = globalThis, { hostOrigin } = {}) {
             params.checkout_session_id === '00000000-0000-0000-0000-000000000000') throw Error('INVALID_PAYMENT_REQUEST');
         forwarded.params = { checkout_session_id: params.checkout_session_id };
       }
-      if (packet.method === 'share') {
-        if (!isShareParams(packet.params)) throw Error('INVALID_SHARE_REQUEST');
+      if (tap) {
+        if (!tap.valid(packet.params)) throw Error(tap.invalid);
         forwarded.params = { ...packet.params };
       }
       await connection;
       if (closed) throw Error('ACCESS_REVOKED');
       if (forwarded.method === 'pay' && !capabilities.includes(PAYMENTS_CAPABILITY)) throw Error('PAYMENTS_NOT_SUPPORTED');
-      if (forwarded.method === 'share' && !capabilities.includes(SHARE_CAPABILITY)) throw Error('SHARE_NOT_SUPPORTED');
+      if (tap && !capabilities.includes(tap.capability)) throw Error(tap.unsupported);
       return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => { requests.delete(forwarded.request_id); reject(Error('HOST_TIMEOUT')); }, ({ pay: CHECKOUT_TIMEOUT_MS, share: SHARE_TIMEOUT_MS })[forwarded.method] ?? 8000);
+        const timer = setTimeout(() => { requests.delete(forwarded.request_id); reject(Error('HOST_TIMEOUT')); }, tap?.timeout ?? (forwarded.method === 'pay' ? CHECKOUT_TIMEOUT_MS : 8000));
         requests.set(forwarded.request_id, { resolve, reject, timer, method: forwarded.method });
         port.postMessage(forwarded);
       });

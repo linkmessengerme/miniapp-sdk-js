@@ -2,6 +2,9 @@
 
 `@link-apps/miniapp` connects a Mini App to its authorized Link host. It provides
 launch context, fresh user information, and a request to close the application.
+Version 0.7.0 adds `openLink()` and `downloadFile()`: Link opens an address in the
+browser or downloads a file after asking the user.
+Version 0.6.0 added `share()`: Link's chat picker with a link to your app.
 Version 0.5.0 adds `header_v1`: a page can control the Link header, learn where its
 controls are, and hear pause, sound and closing events; `device_v1` adds coarse
 device state. Link clients that support them are being prepared.
@@ -109,6 +112,48 @@ episode id must be something your app can look up and check by itself.
 - The link always leads to your own app; you cannot share another URL.
 - `start` follows the `startParam` rules; `text` is plain text up to 500
   characters with no control characters other than tab and line feed.
+
+## Links and files outside the app (since 0.7.0)
+
+Link has no new windows for a Mini App: `target="_blank"` and `window.open()`
+lead to Link's question "Open {host} outside Link?", like any navigation to an
+address outside your app. Two calls make this explicit and add downloads:
+
+```js
+docsLink.addEventListener('click', async event => {
+  if (!LinkMiniApp.supports('open_link_v1')) return; // the ordinary link still works
+  event.preventDefault();
+  await LinkMiniApp.openLink(docsLink.href);
+});
+
+fileButton.addEventListener('click', async () => {
+  if (!LinkMiniApp.supports('download_v1')) return location.assign(file.url);
+  const { outcome } = await LinkMiniApp.downloadFile({ url: file.url, fileName: file.name });
+  if (outcome === 'started') showToast('Downloading');
+});
+```
+
+- `openLink(url)` asks the user and opens the address in the browser; Link's
+  own links (`https://linkm.me/...`) open inside Link without a question. It
+  returns `{ outcome: 'opened' | 'cancelled' }` and is available on every
+  client that supports it, with no setting in Console.
+- `downloadFile({ url, fileName })` asks "Download {fileName}?", then Link
+  downloads the file itself, without your page's cookies, and saves it with the
+  system's tools. It returns `{ outcome: 'started' | 'cancelled' }`; progress
+  and errors after that are Link's.
+- Add the origins your files come from (`https://files.example.com`, at most 5)
+  to the app's download addresses in Console. `supports('download_v1')` is false
+  without them and on older clients; an origin outside the list fails with
+  `INVALID_DOWNLOAD_REQUEST`. Redirects must stay on these origins.
+- Signed file links usually expire in minutes: get a fresh one before the user
+  taps, so that the call runs directly from the tap.
+- `fileName` is 1–255 characters without `/`, `\`, control or bidi characters.
+  Installers, scripts and Office files with macros (`.apk`, `.exe`, `.dmg`,
+  `.pkg`, `.js`, `.xlsm`, … — see `BLOCKED_EXTENSIONS` in `links.js`) are
+  refused.
+- Both calls need a tap; otherwise they fail with `USER_GESTURE_REQUIRED`.
+  Addresses must be absolute `https:` without a user name or password, up to
+  2048 characters.
 
 ## Permissions and fresh data
 
@@ -379,8 +424,12 @@ Direct calls to the browser adapter may still reject with an ordinary `Error`.
 | `INVALID_DEVICE_LISTENER` | Pass a function to `onDeviceChange` |
 | `SHARE_NOT_SUPPORTED` | Offer your own "copy link": sharing is off for the app in Console, or the client has no `share_v1` |
 | `SHARE_IN_PROGRESS` | A chat picker is already open; wait for its result |
-| `USER_GESTURE_REQUIRED` | Call `share()` directly from a tap |
+| `USER_GESTURE_REQUIRED` | Call `share()`, `openLink()` or `downloadFile()` directly from a tap |
 | `INVALID_SHARE_REQUEST` | Correct `start` or `text` |
+| `OPEN_LINK_NOT_SUPPORTED`, `DOWNLOAD_NOT_SUPPORTED` | Use an ordinary link: the client has no `open_link_v1` / `download_v1`, or the app has no download addresses in Console |
+| `OPEN_LINK_IN_PROGRESS`, `DOWNLOAD_IN_PROGRESS` | Link's question is already on screen; wait for its result |
+| `INVALID_URL` | Pass an absolute `https:` address without credentials |
+| `INVALID_DOWNLOAD_REQUEST` | Correct `url` or `fileName`; check that the origin is in the app's download addresses and the file type is allowed |
 | `MINIMIZE_NOT_AVAILABLE` | The app is already minimized or busy; nothing to do |
 | `TRANSPORT`, `API_TIMEOUT`, `SERVICE_UNAVAILABLE` | Show a network error and let the user retry |
 | `INVALID_CONFIG`, `INVALID_HOST_RESPONSE`, `INVALID_API_RESPONSE` | Correct the integration; discard the response |

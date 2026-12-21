@@ -117,7 +117,8 @@ export interface MiniAppSDK {
   onClosing(listener: (reason: ClosingReason) => void): () => void;
 
   /** Whether a host extension is available: false before init() and on hosts that
-   * do not provide all of it. 'back_v1', 'header_v1', 'device_v1', 'share_v1', … */
+   * do not provide all of it. 'back_v1', 'header_v1', 'device_v1', 'share_v1',
+   * 'open_link_v1', 'download_v1', … */
   supports(capability: string): boolean;
   /** Coarse device state from device_v1; null before init(), on older hosts and
    * until the host has sent it. */
@@ -136,6 +137,63 @@ export interface MiniAppSDK {
    * a picker is open and INVALID_SHARE_REQUEST for invalid options.
    */
   share(options?: ShareOptions): Promise<ShareResult>;
+  /**
+   * open_link_v1: Link asks "Open {host} outside Link?" and opens the address in
+   * the browser. Link's own links (`https://linkm.me/...`) open inside Link
+   * without the question. Call it from a tap: without a user gesture it fails
+   * with USER_GESTURE_REQUIRED. Rejects with INVALID_URL unless the address is
+   * absolute https without a user name or password, up to 2048 characters;
+   * OPEN_LINK_NOT_SUPPORTED on older clients; OPEN_LINK_IN_PROGRESS while the
+   * question is on screen.
+   */
+  openLink(url: string): Promise<OpenLinkResult>;
+  /**
+   * download_v1: Link asks "Download {fileName}?", then downloads the file
+   * itself, without the page's cookies, and saves it with the system's tools.
+   * The origin of `url` must be in the app's download addresses set in Console;
+   * Link shows progress and errors itself. Call it from a tap: without a user
+   * gesture it fails with USER_GESTURE_REQUIRED. Rejects with
+   * DOWNLOAD_NOT_SUPPORTED when `supports('download_v1')` is false (no download
+   * addresses, or an older client), DOWNLOAD_IN_PROGRESS while the question is
+   * on screen and INVALID_DOWNLOAD_REQUEST for invalid options, an origin
+   * outside the list or a file type that installs or runs code.
+   */
+  downloadFile(options: DownloadOptions): Promise<DownloadResult>;
+}
+
+/** 'opened' once the user agreed, or at once for a Link link; 'cancelled' otherwise. */
+export interface OpenLinkResult {
+  readonly outcome: 'opened' | 'cancelled';
+}
+
+export interface DownloadOptions {
+  /** Absolute https address up to 2048 characters whose origin is in the app's
+   * download addresses. Signed links usually live minutes: get it before the tap. */
+  readonly url: string;
+  /** The name to save under, 1 to 255 characters: no `/`, `\`, control or bidi
+   * characters, not `.` or `..`. Installers, scripts and Office files with macros
+   * (.apk, .exe, .dmg, .js, .xlsm, …) are refused. The client may still adjust it for its file system. */
+  readonly fileName: string;
+}
+
+/** 'started' once the user agreed and the download began; 'cancelled' otherwise.
+ * Progress and failures after that are shown by Link, not reported to the page. */
+export interface DownloadResult {
+  readonly outcome: 'started' | 'cancelled';
+}
+
+export interface OpenLinkPacket {
+  readonly version: 1;
+  readonly request_id: string;
+  readonly method: 'open_link';
+  readonly params: Readonly<{ url: string }>;
+}
+
+export interface DownloadPacket {
+  readonly version: 1;
+  readonly request_id: string;
+  readonly method: 'download_file';
+  readonly params: Readonly<{ url: string; file_name: string }>;
 }
 
 export interface ShareOptions {

@@ -3,6 +3,7 @@ import { readInsets, subscribeInsets, readHeaderLayout, subscribeHeaderLayout } 
 import { documentHeader } from './header.js';
 import { documentDevice } from './device.js';
 import { SHARE_CAPABILITY, SHARE_TIMEOUT_MS, shareParams, shareResult } from './share.js';
+import { OPEN_LINK_CAPABILITY, DOWNLOAD_CAPABILITY, LINK_TIMEOUT_MS, openLinkParams, downloadParams, openLinkResult, downloadResult } from './links.js';
 
 export class MiniAppError extends Error {
   constructor(code) { super(code); this.name = "MiniAppError"; this.code = code; }
@@ -23,6 +24,8 @@ const HOST_ERROR_CODES = new Set([
   "LINK_REQUIRED", "AUTHORIZATION_REQUIRED", "ACCESS_REVOKED", "ORIGIN_NOT_ALLOWED",
   "NOT_MAIN_FRAME", "HOST_TIMEOUT", "SERVICE_UNAVAILABLE", "HOST_ERROR", "INVALID_HOST_RESPONSE",
   "SHARE_NOT_SUPPORTED", "SHARE_IN_PROGRESS", "INVALID_SHARE_REQUEST", "USER_GESTURE_REQUIRED",
+  "OPEN_LINK_NOT_SUPPORTED", "OPEN_LINK_IN_PROGRESS", "INVALID_URL",
+  "DOWNLOAD_NOT_SUPPORTED", "DOWNLOAD_IN_PROGRESS", "INVALID_DOWNLOAD_REQUEST",
 ]);
 
 function isRecord(value) {
@@ -101,7 +104,9 @@ export function createSDK(scope = globalThis, { apiBaseUrl = DEFAULT_API_BASE } 
   const back = documentBack(scope, code => new MiniAppError(code));
   const header = documentHeader(scope, code => new MiniAppError(code));
   const device = documentDevice(scope, code => new MiniAppError(code));
-  let pending, pendingUserInfo, pendingShare, current, generation = 0, closed = false;
+  let pending, pendingUserInfo, current, generation = 0, closed = false;
+  // Requests a page starts from a tap and Link answers after asking the user; one per method.
+  const actions = new Map();
   // The browser adapter can be revoked while an API response is in flight.
   // Invalidate that response even when the application has not called close().
   scope.addEventListener?.("linkminiapp:closed", () => {
@@ -140,6 +145,31 @@ export function createSDK(scope = globalThis, { apiBaseUrl = DEFAULT_API_BASE } 
       }
       return response.result;
     } finally { clearTimeout(timer); }
+  }
+  // share, open_link, download_file: `code` prefixes the *_NOT_SUPPORTED and *_IN_PROGRESS errors.
+  function action(method, capability, code, makeParams, timeoutMs, parse) {
+    let params;
+    try { params = makeParams(); } catch (error) { return Promise.reject(new MiniAppError(error)); }
+    if (closed || back.closed) return Promise.reject(new MiniAppError("ACCESS_REVOKED"));
+    if ("top" in scope && scope.top !== scope) return Promise.reject(new MiniAppError("NOT_MAIN_FRAME"));
+    if (actions.has(method)) return Promise.reject(new MiniAppError(`${code}_IN_PROGRESS`));
+    // Checked before any await. The host enforces its own gesture rule as well.
+    if (scope.navigator?.userActivation?.isActive === false) return Promise.reject(new MiniAppError("USER_GESTURE_REQUIRED"));
+    const bridge = scope.__LinkMiniAppHost;
+    const running = (async () => {
+      const before = await sdk.init();
+      if (scope.__LinkMiniAppHost !== bridge) throw new MiniAppError("ACCESS_REVOKED");
+      if (!Array.isArray(bridge.capabilities) || !bridge.capabilities.includes(capability)) throw new MiniAppError(`${code}_NOT_SUPPORTED`);
+      let result;
+      try { result = parse(await request(method, params, timeoutMs)); }
+      catch (error) { throw error instanceof MiniAppError ? error : new MiniAppError(error); }
+      // A refreshed launch is fine; another account, app or environment is not.
+      if (closed || back.closed || scope.__LinkMiniAppHost !== bridge || !current || current.appId !== before.appId ||
+          current.environment !== before.environment || current.user.sub !== before.user.sub) throw new MiniAppError("ACCESS_REVOKED");
+      return result;
+    })().finally(() => { actions.delete(method); });
+    actions.set(method, running);
+    return running;
   }
   const sdk = Object.freeze({
     init() {
@@ -260,29 +290,10 @@ export function createSDK(scope = globalThis, { apiBaseUrl = DEFAULT_API_BASE } 
       await request("minimize");
     },
     // share_v1: Link's own chat picker with a link to this app; see share.js.
-    share(options) {
-      let params;
-      try { params = shareParams(options); } catch (code) { return Promise.reject(new MiniAppError(code)); }
-      if (closed || back.closed) return Promise.reject(new MiniAppError("ACCESS_REVOKED"));
-      if ("top" in scope && scope.top !== scope) return Promise.reject(new MiniAppError("NOT_MAIN_FRAME"));
-      if (pendingShare) return Promise.reject(new MiniAppError("SHARE_IN_PROGRESS"));
-      // Checked before any await. The host enforces its own gesture rule as well.
-      if (scope.navigator?.userActivation?.isActive === false) return Promise.reject(new MiniAppError("USER_GESTURE_REQUIRED"));
-      const bridge = scope.__LinkMiniAppHost;
-      pendingShare = (async () => {
-        const before = await sdk.init();
-        if (scope.__LinkMiniAppHost !== bridge) throw new MiniAppError("ACCESS_REVOKED");
-        if (!Array.isArray(bridge.capabilities) || !bridge.capabilities.includes(SHARE_CAPABILITY)) throw new MiniAppError("SHARE_NOT_SUPPORTED");
-        let result;
-        try { result = shareResult(await request("share", params, SHARE_TIMEOUT_MS)); }
-        catch (error) { throw error instanceof MiniAppError ? error : new MiniAppError(error); }
-        // A refreshed launch is fine; another account, app or environment is not.
-        if (closed || back.closed || scope.__LinkMiniAppHost !== bridge || !current || current.appId !== before.appId ||
-            current.environment !== before.environment || current.user.sub !== before.user.sub) throw new MiniAppError("ACCESS_REVOKED");
-        return result;
-      })().finally(() => { pendingShare = undefined; });
-      return pendingShare;
-    },
+    share: options => action("share", SHARE_CAPABILITY, "SHARE", () => shareParams(options), SHARE_TIMEOUT_MS, shareResult),
+    // open_link_v1 and download_v1: Link asks the user, then opens or downloads; see links.js.
+    openLink: url => action("open_link", OPEN_LINK_CAPABILITY, "OPEN_LINK", () => openLinkParams(url), LINK_TIMEOUT_MS, openLinkResult),
+    downloadFile: options => action("download_file", DOWNLOAD_CAPABILITY, "DOWNLOAD", () => downloadParams(options), LINK_TIMEOUT_MS, downloadResult),
     // A capability is supported only after init() and only when the host provides all of it.
     supports(name) {
       if (closed || !current || typeof name !== 'string') return false;

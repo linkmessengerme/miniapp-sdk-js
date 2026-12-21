@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.7.0 — 2026-12-21
+
+- `open_link_v1`: `openLink(url)` asks "Open {host} outside Link?" and opens
+  the address in the browser; Link's own links open inside Link without a
+  question. Returns `{ outcome: 'opened' | 'cancelled' }`.
+- `download_v1`: `downloadFile({ url, fileName })` asks "Download {fileName}?",
+  then Link downloads the file without the page's cookies and saves it.
+  Returns `{ outcome: 'started' | 'cancelled' }`. The origin must be in the
+  app's download addresses in Console; installers, scripts and Office files
+  with macros are refused.
+- Both need a user gesture and allow one question at a time per method:
+  `USER_GESTURE_REQUIRED`, `OPEN_LINK_IN_PROGRESS`, `DOWNLOAD_IN_PROGRESS`.
+  Without the capability they reject with `OPEN_LINK_NOT_SUPPORTED` /
+  `DOWNLOAD_NOT_SUPPORTED` and send nothing; invalid arguments fail with
+  `INVALID_URL` / `INVALID_DOWNLOAD_REQUEST` before anything is sent.
+- The browser adapter forwards `open_link` and `download_file` when the host
+  advertises the capability.
+- Host contract: a new window (`target="_blank"`, `window.open()`) to an
+  address outside the app is handled like a navigation there: Link's question
+  and the browser. Downloads the WebView starts by itself (`attachment`
+  responses, `<a download>`, `blob:` and `data:` addresses) are cancelled; files
+  reach the user only through `download_file`. See `docs/host-bridge.md`.
+
 ## 0.6.1 — 2026-12-15
 
 Documentation and package metadata only; no API or behavior change.

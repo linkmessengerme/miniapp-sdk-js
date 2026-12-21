@@ -1,7 +1,8 @@
 import LinkMiniApp, { createSDK, type MiniAppUserInfo, type BackContext, type BackHandler,
   type BackEventPacket, type BackAckPacket, type BackHostBridge, type MiniAppInsets, type MenuItem,
   type HeaderStatePacket, type HeaderEventPacket, type HeaderHostBridge, type HeaderLayout, type HeaderRect, type DeviceState, type PauseReason, type ClosingReason, type DeviceHostBridge,
-  type ShareOptions, type ShareResult, type SharePacket } from "@link-apps/miniapp";
+  type ShareOptions, type ShareResult, type SharePacket,
+  type OpenLinkResult, type OpenLinkPacket, type DownloadOptions, type DownloadResult, type DownloadPacket } from "@link-apps/miniapp";
 import { installHeaderPreview, type HeaderPreview } from "@link-apps/miniapp/preview";
 import { installBrowserHost, type BrowserHostConnection } from "@link-apps/miniapp/browser-host";
 
@@ -115,6 +116,21 @@ async function consume() {
   shared.outcome = 'shared';
   const sharePacket: SharePacket = { version: 1, request_id: 'r', method: 'share', params: { start: 'a' } };
   void sharePacket;
+  const opened: OpenLinkResult = await LinkMiniApp.openLink('https://example.com/docs');
+  const openOutcome: 'opened' | 'cancelled' = opened.outcome;
+  // @ts-expect-error The address is a string.
+  await LinkMiniApp.openLink(new URL('https://example.com'));
+  const download: DownloadOptions = { url: 'https://files.example.com/f/abc', fileName: 'report.pdf' };
+  const started: DownloadResult = await createSDK(window).downloadFile(download);
+  const downloadOutcome: 'started' | 'cancelled' = started.outcome;
+  // @ts-expect-error The file name is required.
+  await LinkMiniApp.downloadFile({ url: 'https://files.example.com/f/abc' });
+  // @ts-expect-error The result is read-only.
+  started.outcome = 'cancelled';
+  const openPacket: OpenLinkPacket = { version: 1, request_id: 'r', method: 'open_link', params: { url: 'https://example.com/' } };
+  const downloadPacket: DownloadPacket = { version: 1, request_id: 'r', method: 'download_file',
+    params: { url: 'https://files.example.com/f/abc', file_name: 'report.pdf' } };
+  void openOutcome; void downloadOutcome; void openPacket; void downloadPacket;
   // @ts-expect-error The public SDK does not expose private payment methods.
   await LinkMiniApp.pay({ paymentSessionId: 'session' });
   return { phone, verified, installed, connection };

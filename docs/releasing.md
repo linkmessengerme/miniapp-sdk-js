@@ -4,6 +4,14 @@ The initial release is `@link-apps/miniapp@0.1.0`. npm publication is manual.
 Run checks and create candidate archives locally. GitHub Actions is currently
 disabled. See [verification status](verification.md).
 
+## 0.7.0: links and files outside the app
+
+Version 0.7.0 adds `openLink()` (`open_link_v1`) and `downloadFile()`
+(`download_v1`). It changes no existing behavior: until a Link client
+advertises the capabilities, both reject with `OPEN_LINK_NOT_SUPPORTED` /
+`DOWNLOAD_NOT_SUPPORTED` and send nothing. `share()` keeps its behavior; its
+code now shares one helper with the new calls.
+
 ## 0.6.0: sharing in Link chats
 
 Version 0.6.0 adds `share()` and `share_v1`. It changes no existing behavior:
