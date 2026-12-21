@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.1 — 2026-12-21
+
+Documentation only; the code is the same as in 0.7.0.
+
+- `downloadFile()` works with any `https:` address. There is no list of
+  download addresses in Console: Link asks "Download {fileName} from {host}?"
+  for every file and downloads it without the page's cookies. 0.7.0 described
+  such a list; it was dropped before any client shipped `download_v1`.
+- Host contract: `download_v1` is advertised when READY carries
+  `web.download_file = true`; redirects must stay on `https:`.
+
 ## 0.7.0 — 2026-12-21
 
 0.6.1 was not published to npm; its documentation and metadata changes ship

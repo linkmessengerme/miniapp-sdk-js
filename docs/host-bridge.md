@@ -841,10 +841,11 @@ Errors: `INVALID_URL`, `OPEN_LINK_IN_PROGRESS`, `USER_GESTURE_REQUIRED`,
 
 ### download_v1
 
-The READY launch may carry `web.download_origins`: the origins the app's files
-are served from (`https://host[:port]`, at most 5), set in Console for Test and
-Live; Live passes review. The field is absent when the list is empty. Advertise
-`download_v1` only when it is present.
+Advertise `download_v1` only when the READY launch carries
+`web.download_file = true`. Link sets it for every app; it is false only while
+downloads are switched off on the server. There is no list of allowed
+addresses: the user confirms every file, and the host downloads it without the
+page's credentials.
 
 ```json
 {
@@ -857,7 +858,7 @@ Live; Live passes review. The field is absent when the list is empty. Advertise
 
 | Field | Rule |
 | --- | --- |
-| `url` | as above, and its origin is exactly one of `web.download_origins` |
+| `url` | as above: any `https:` address |
 | `file_name` | 1–255 Unicode code points, well-formed UTF-16, not only whitespace, not `.` or `..`; no `/`, `\`, C0/C1 controls, bidi embeddings, overrides or isolates (U+202A–U+202E, U+2066–U+2069); its extension is not blocked (below) |
 
 Blocked extensions, compared case-insensitively after trailing dots and spaces
@@ -868,14 +869,15 @@ and Office files with macros `docm dotm xlsm xltm xlam pptm potm ppam`
 
 What the host does:
 
-1. Show its own confirmation "Download {file_name}?" with the app's name. On
+1. Show its own confirmation "Download {file_name} from {host}?" with the app's
+   name; the host in ASCII (punycode), as in the `open_link` question. On
    refusal answer `cancelled`.
 2. On consent answer `started` and begin at once: file links are usually
    signed and live minutes.
 3. Download with its own HTTP client: `GET` without the WebView's cookies,
    without `Authorization`, `Referer` or any header from the page. At most 5
-   redirects, each to an origin in `web.download_origins`; any other redirect
-   or a status other than 200 is a failed download.
+   redirects, each to an `https:` address; any other redirect or a status other
+   than 200 is a failed download.
 4. Save under `file_name`, adjusted only as the file system requires (and with a
    suffix on a name clash). The file type comes from the extension of
    `file_name`, never from `Content-Type`, so a name that looks like a document
@@ -885,8 +887,7 @@ What the host does:
 5. Show progress and failures in Link's own interface. Nothing more is sent to
    the page.
 
-Errors: `INVALID_DOWNLOAD_REQUEST` (including an origin outside the list or a
-blocked extension), `DOWNLOAD_IN_PROGRESS`, `USER_GESTURE_REQUIRED`,
+Errors: `INVALID_DOWNLOAD_REQUEST` (including a blocked extension), `DOWNLOAD_IN_PROGRESS`, `USER_GESTURE_REQUIRED`,
 `DOWNLOAD_NOT_SUPPORTED`, `ACCESS_REVOKED`.
 
 The browser adapter forwards `open_link` and `download_file` only when the

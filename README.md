@@ -137,14 +137,12 @@ fileButton.addEventListener('click', async () => {
   own links (`https://linkm.me/...`) open inside Link without a question. It
   returns `{ outcome: 'opened' | 'cancelled' }` and is available on every
   client that supports it, with no setting in Console.
-- `downloadFile({ url, fileName })` asks "Download {fileName}?", then Link
-  downloads the file itself, without your page's cookies, and saves it with the
-  system's tools. It returns `{ outcome: 'started' | 'cancelled' }`; progress
-  and errors after that are Link's.
-- Add the origins your files come from (`https://files.example.com`, at most 5)
-  to the app's download addresses in Console. `supports('download_v1')` is false
-  without them and on older clients; an origin outside the list fails with
-  `INVALID_DOWNLOAD_REQUEST`. Redirects must stay on these origins.
+- `downloadFile({ url, fileName })` asks "Download {fileName} from {host}?",
+  then Link downloads the file itself, without your page's cookies, and saves it
+  with the system's tools. It returns `{ outcome: 'started' | 'cancelled' }`;
+  progress and errors after that are Link's. Any `https:` address works, with no
+  setting in Console; redirects must stay on `https:`. `supports('download_v1')`
+  is false on older clients.
 - Signed file links usually expire in minutes: get a fresh one before the user
   taps, so that the call runs directly from the tap.
 - `fileName` is 1–255 characters without `/`, `\`, control or bidi characters.
@@ -426,10 +424,10 @@ Direct calls to the browser adapter may still reject with an ordinary `Error`.
 | `SHARE_IN_PROGRESS` | A chat picker is already open; wait for its result |
 | `USER_GESTURE_REQUIRED` | Call `share()`, `openLink()` or `downloadFile()` directly from a tap |
 | `INVALID_SHARE_REQUEST` | Correct `start` or `text` |
-| `OPEN_LINK_NOT_SUPPORTED`, `DOWNLOAD_NOT_SUPPORTED` | Use an ordinary link: the client has no `open_link_v1` / `download_v1`, or the app has no download addresses in Console |
+| `OPEN_LINK_NOT_SUPPORTED`, `DOWNLOAD_NOT_SUPPORTED` | Use an ordinary link: the client has no `open_link_v1` / `download_v1` |
 | `OPEN_LINK_IN_PROGRESS`, `DOWNLOAD_IN_PROGRESS` | Link's question is already on screen; wait for its result |
 | `INVALID_URL` | Pass an absolute `https:` address without credentials |
-| `INVALID_DOWNLOAD_REQUEST` | Correct `url` or `fileName`; check that the origin is in the app's download addresses and the file type is allowed |
+| `INVALID_DOWNLOAD_REQUEST` | Correct `url` or `fileName`; check that the file type is allowed |
 | `MINIMIZE_NOT_AVAILABLE` | The app is already minimized or busy; nothing to do |
 | `TRANSPORT`, `API_TIMEOUT`, `SERVICE_UNAVAILABLE` | Show a network error and let the user retry |
 | `INVALID_CONFIG`, `INVALID_HOST_RESPONSE`, `INVALID_API_RESPONSE` | Correct the integration; discard the response |

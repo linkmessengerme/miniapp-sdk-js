@@ -4,6 +4,11 @@ The initial release is `@link-apps/miniapp@0.1.0`. npm publication is manual.
 Run checks and create candidate archives locally. GitHub Actions is currently
 disabled. See [verification status](verification.md).
 
+## 0.7.1: downloads from any https address
+
+Version 0.7.1 changes documentation and type comments only: `downloadFile()`
+has no list of download addresses in Console. The code is the same as in 0.7.0.
+
 ## 0.7.0: links and files outside the app
 
 Version 0.7.0 adds `openLink()` (`open_link_v1`) and `downloadFile()`
