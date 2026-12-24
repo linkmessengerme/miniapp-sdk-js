@@ -322,3 +322,24 @@ for (const [method, c] of Object.entries(linkPackets)) {
     assert.equal(received, 0);
   });
 }
+
+const locationPacket = (params = {}) => ({ version: 1, request_id: randomUUID(), method: 'location', params });
+
+test('location goes through the document port without parameters', async t => {
+  const f = paymentConnection(t, ['location_v1']);
+  const packet = locationPacket();
+  const pending = f.bridge.request({ ...packet, params: undefined, precise: true });
+  const [sent] = await once(f.port, 'message');
+  assert.deepEqual(sent, packet);
+  f.port.postMessage({ version: 1, request_id: sent.request_id, result: { outcome: 'denied' } });
+  assert.deepEqual((await pending).result, { outcome: 'denied' });
+});
+
+test('browser hosts without location_v1 and location with parameters receive nothing', async t => {
+  const old = paymentConnection(t, ['share_v1']);
+  await assert.rejects(old.bridge.request(locationPacket()), /LOCATION_NOT_SUPPORTED/);
+  const f = paymentConnection(t, ['location_v1']);
+  for (const params of [null, [], 'fine', { enableHighAccuracy: true }]) {
+    await assert.rejects(f.bridge.request(locationPacket(params)), /INVALID_LOCATION_REQUEST/);
+  }
+});

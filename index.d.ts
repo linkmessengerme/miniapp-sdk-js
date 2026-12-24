@@ -118,7 +118,7 @@ export interface MiniAppSDK {
 
   /** Whether a host extension is available: false before init() and on hosts that
    * do not provide all of it. 'back_v1', 'header_v1', 'device_v1', 'share_v1',
-   * 'open_link_v1', 'download_v1', … */
+   * 'open_link_v1', 'download_v1', 'location_v1', … */
   supports(capability: string): boolean;
   /** Coarse device state from device_v1; null before init(), on older hosts and
    * until the host has sent it. */
@@ -158,6 +158,16 @@ export interface MiniAppSDK {
    * or runs code.
    */
   downloadFile(options: DownloadOptions): Promise<DownloadResult>;
+  /**
+   * location_v1: roughly where the user is, within about a kilometre. Link asks
+   * the user in its own dialog and remembers "Allow" for this app; the user can
+   * take it back at any time. Call it from a tap: without a user gesture it fails
+   * with USER_GESTURE_REQUIRED, even once allowed. `denied` and `unavailable`
+   * are ordinary results, not errors: keep a way to choose a place by hand.
+   * Rejects with LOCATION_NOT_SUPPORTED when `supports('location_v1')` is false
+   * and LOCATION_IN_PROGRESS while an earlier call is waiting.
+   */
+  getLocation(): Promise<LocationResult>;
 }
 
 /** 'opened' once the user agreed, or at once for a Link link; 'cancelled' otherwise. */
@@ -214,6 +224,24 @@ export interface SharePacket {
   readonly request_id: string;
   readonly method: 'share';
   readonly params: Readonly<{ start?: string; text?: string }>;
+}
+
+/** Where the user is, rounded by Link to 0.01 degree. */
+export interface LocatedResult {
+  readonly outcome: 'located';
+  readonly latitude: number;
+  readonly longitude: number;
+  /** Radius in metres the user is within: an integer from 1000 to 100000. */
+  readonly accuracy: number;
+}
+/** denied: the user or the system said no; unavailable: location is off or was not found in time. */
+export type LocationResult = LocatedResult | { readonly outcome: 'denied' } | { readonly outcome: 'unavailable' };
+
+export interface LocationPacket {
+  readonly version: 1;
+  readonly request_id: string;
+  readonly method: 'location';
+  readonly params: Readonly<Record<string, never>>;
 }
 
 export type PauseReason = 'minimized' | 'background' | 'locked' | 'interrupted' | 'overlay';

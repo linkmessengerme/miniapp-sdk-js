@@ -153,6 +153,31 @@ fileButton.addEventListener('click', async () => {
   Addresses must be absolute `https:` without a user name or password, up to
   2048 characters.
 
+## Where the user is (unreleased)
+
+`getLocation()` asks Link roughly where the user is. Link asks the user in its
+own dialog, and the answer is rounded to about a kilometre before your app sees
+it. Use it to suggest the nearest city or shop:
+
+```js
+nearbyButton.addEventListener('click', async () => {
+  const place = await LinkMiniApp.getLocation();
+  if (place.outcome === 'located') showNearest(place.latitude, place.longitude);
+  else showCitySearch();
+});
+```
+
+- Show the button only when `supports('location_v1')` is true, and always keep a
+  way to choose a place by hand.
+- Call it from a tap, never on start; otherwise it fails with
+  `USER_GESTURE_REQUIRED`. This holds after the user allowed it too.
+- `outcome` is `located`, `denied` (the user or the system said no) or
+  `unavailable` (location is off or was not found in time). A refusal lasts
+  until the app is opened again; do not ask repeatedly.
+- "Allow" is remembered for your app only, and the user can take it back on the
+  app's About page.
+- `accuracy` is a radius in metres, never less than 1000.
+
 ## Permissions and fresh data
 
 `getUserInfo()` calls `init()` to obtain the current scoped access token, then
@@ -422,12 +447,15 @@ Direct calls to the browser adapter may still reject with an ordinary `Error`.
 | `INVALID_DEVICE_LISTENER` | Pass a function to `onDeviceChange` |
 | `SHARE_NOT_SUPPORTED` | Offer your own "copy link": sharing is off for the app in Console, or the client has no `share_v1` |
 | `SHARE_IN_PROGRESS` | A chat picker is already open; wait for its result |
-| `USER_GESTURE_REQUIRED` | Call `share()`, `openLink()` or `downloadFile()` directly from a tap |
+| `USER_GESTURE_REQUIRED` | Call `share()`, `openLink()`, `downloadFile()` or `getLocation()` directly from a tap |
 | `INVALID_SHARE_REQUEST` | Correct `start` or `text` |
 | `OPEN_LINK_NOT_SUPPORTED`, `DOWNLOAD_NOT_SUPPORTED` | Use an ordinary link: the client has no `open_link_v1` / `download_v1` |
 | `OPEN_LINK_IN_PROGRESS`, `DOWNLOAD_IN_PROGRESS` | Link's question is already on screen; wait for its result |
 | `INVALID_URL` | Pass an absolute `https:` address without credentials |
 | `INVALID_DOWNLOAD_REQUEST` | Correct `url` or `fileName`; check that the file type is allowed |
+| `LOCATION_NOT_SUPPORTED` | Let the user choose a place by hand: the client has no `location_v1` |
+| `LOCATION_IN_PROGRESS` | An earlier `getLocation()` is waiting; use its result |
+| `INVALID_LOCATION_REQUEST` | Call `getLocation()` without arguments |
 | `MINIMIZE_NOT_AVAILABLE` | The app is already minimized or busy; nothing to do |
 | `TRANSPORT`, `API_TIMEOUT`, `SERVICE_UNAVAILABLE` | Show a network error and let the user retry |
 | `INVALID_CONFIG`, `INVALID_HOST_RESPONSE`, `INVALID_API_RESPONSE` | Correct the integration; discard the response |

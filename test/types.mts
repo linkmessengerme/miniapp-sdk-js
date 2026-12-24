@@ -2,7 +2,8 @@ import LinkMiniApp, { createSDK, type MiniAppUserInfo, type BackContext, type Ba
   type BackEventPacket, type BackAckPacket, type BackHostBridge, type MiniAppInsets, type MenuItem,
   type HeaderStatePacket, type HeaderEventPacket, type HeaderHostBridge, type HeaderLayout, type HeaderRect, type DeviceState, type PauseReason, type ClosingReason, type DeviceHostBridge,
   type ShareOptions, type ShareResult, type SharePacket,
-  type OpenLinkResult, type OpenLinkPacket, type DownloadOptions, type DownloadResult, type DownloadPacket } from "@link-apps/miniapp";
+  type OpenLinkResult, type OpenLinkPacket, type DownloadOptions, type DownloadResult, type DownloadPacket,
+  type LocationResult, type LocationPacket } from "@link-apps/miniapp";
 import { installHeaderPreview, type HeaderPreview } from "@link-apps/miniapp/preview";
 import { installBrowserHost, type BrowserHostConnection } from "@link-apps/miniapp/browser-host";
 
@@ -131,6 +132,19 @@ async function consume() {
   const downloadPacket: DownloadPacket = { version: 1, request_id: 'r', method: 'download_file',
     params: { url: 'https://files.example.com/f/abc', file_name: 'report.pdf' } };
   void openOutcome; void downloadOutcome; void openPacket; void downloadPacket;
+  const place: LocationResult = await LinkMiniApp.getLocation();
+  if (place.outcome === 'located') {
+    const metres: number = place.accuracy + place.latitude + place.longitude;
+    void metres;
+    // @ts-expect-error The result is read-only.
+    place.latitude = 0;
+  }
+  // @ts-expect-error Coordinates exist only when the user is located.
+  void place.longitude;
+  // @ts-expect-error The page cannot ask for a finer place.
+  await LinkMiniApp.getLocation({ enableHighAccuracy: true });
+  const locationPacket: LocationPacket = { version: 1, request_id: 'r', method: 'location', params: {} };
+  void locationPacket;
   // @ts-expect-error The public SDK does not expose private payment methods.
   await LinkMiniApp.pay({ paymentSessionId: 'session' });
   return { phone, verified, installed, connection };
