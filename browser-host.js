@@ -3,6 +3,7 @@
 import { BACK_CAPABILITY, isBackEvent, isBackAck } from './back.js';
 import { SHARE_CAPABILITY, SHARE_TIMEOUT_MS, isShareParams } from './share.js';
 import { OPEN_LINK_CAPABILITY, DOWNLOAD_CAPABILITY, LINK_TIMEOUT_MS, isOpenLinkParams, isDownloadParams } from './links.js';
+import { LOCATION_CAPABILITY, LOCATION_TIMEOUT_MS, isLocationParams } from './location.js';
 
 const PAYMENTS_CAPABILITY = 'payments_v1';
 const CHECKOUT_TIMEOUT_MS = 30 * 60 * 1000;
@@ -12,6 +13,7 @@ const TAP_METHODS = {
   share: { valid: isShareParams, capability: SHARE_CAPABILITY, invalid: 'INVALID_SHARE_REQUEST', unsupported: 'SHARE_NOT_SUPPORTED', timeout: SHARE_TIMEOUT_MS },
   open_link: { valid: isOpenLinkParams, capability: OPEN_LINK_CAPABILITY, invalid: 'INVALID_URL', unsupported: 'OPEN_LINK_NOT_SUPPORTED', timeout: LINK_TIMEOUT_MS },
   download_file: { valid: isDownloadParams, capability: DOWNLOAD_CAPABILITY, invalid: 'INVALID_DOWNLOAD_REQUEST', unsupported: 'DOWNLOAD_NOT_SUPPORTED', timeout: LINK_TIMEOUT_MS },
+  location: { valid: isLocationParams, capability: LOCATION_CAPABILITY, invalid: 'INVALID_LOCATION_REQUEST', unsupported: 'LOCATION_NOT_SUPPORTED', timeout: LOCATION_TIMEOUT_MS },
 };
 
 export function installBrowserHost(scope = globalThis, { hostOrigin } = {}) {

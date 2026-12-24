@@ -4,6 +4,7 @@ import { documentHeader } from './header.js';
 import { documentDevice } from './device.js';
 import { SHARE_CAPABILITY, SHARE_TIMEOUT_MS, shareParams, shareResult } from './share.js';
 import { OPEN_LINK_CAPABILITY, DOWNLOAD_CAPABILITY, LINK_TIMEOUT_MS, openLinkParams, downloadParams, openLinkResult, downloadResult } from './links.js';
+import { LOCATION_CAPABILITY, LOCATION_TIMEOUT_MS, locationParams, locationResult } from './location.js';
 
 export class MiniAppError extends Error {
   constructor(code) { super(code); this.name = "MiniAppError"; this.code = code; }
@@ -26,6 +27,7 @@ const HOST_ERROR_CODES = new Set([
   "SHARE_NOT_SUPPORTED", "SHARE_IN_PROGRESS", "INVALID_SHARE_REQUEST", "USER_GESTURE_REQUIRED",
   "OPEN_LINK_NOT_SUPPORTED", "OPEN_LINK_IN_PROGRESS", "INVALID_URL",
   "DOWNLOAD_NOT_SUPPORTED", "DOWNLOAD_IN_PROGRESS", "INVALID_DOWNLOAD_REQUEST",
+  "LOCATION_NOT_SUPPORTED", "LOCATION_IN_PROGRESS", "INVALID_LOCATION_REQUEST",
 ]);
 
 function isRecord(value) {
@@ -146,7 +148,7 @@ export function createSDK(scope = globalThis, { apiBaseUrl = DEFAULT_API_BASE } 
       return response.result;
     } finally { clearTimeout(timer); }
   }
-  // share, open_link, download_file: `code` prefixes the *_NOT_SUPPORTED and *_IN_PROGRESS errors.
+  // share, open_link, download_file, location: `code` prefixes the *_NOT_SUPPORTED and *_IN_PROGRESS errors.
   function action(method, capability, code, makeParams, timeoutMs, parse) {
     let params;
     try { params = makeParams(); } catch (error) { return Promise.reject(new MiniAppError(error)); }
@@ -294,6 +296,8 @@ export function createSDK(scope = globalThis, { apiBaseUrl = DEFAULT_API_BASE } 
     // open_link_v1 and download_v1: Link asks the user, then opens or downloads; see links.js.
     openLink: url => action("open_link", OPEN_LINK_CAPABILITY, "OPEN_LINK", () => openLinkParams(url), LINK_TIMEOUT_MS, openLinkResult),
     downloadFile: options => action("download_file", DOWNLOAD_CAPABILITY, "DOWNLOAD", () => downloadParams(options), LINK_TIMEOUT_MS, downloadResult),
+    // location_v1: roughly where the user is, with the user's consent in Link's own dialog; see location.js.
+    getLocation: (...args) => action("location", LOCATION_CAPABILITY, "LOCATION", () => locationParams(args), LOCATION_TIMEOUT_MS, locationResult),
     // A capability is supported only after init() and only when the host provides all of it.
     supports(name) {
       if (closed || !current || typeof name !== 'string') return false;

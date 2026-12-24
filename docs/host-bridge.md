@@ -892,3 +892,66 @@ Errors: `INVALID_DOWNLOAD_REQUEST` (including a blocked extension), `DOWNLOAD_IN
 
 The browser adapter forwards `open_link` and `download_file` only when the
 trusted opener advertises the capability; a browser host follows the same rules.
+
+## Location extension (unreleased)
+
+`location_v1` lets a page ask Link roughly where the user is. The user decides
+in Link's own dialog, and the exact place never leaves Link.
+
+Advertise `location_v1` in `capabilities` for Mini App pages wherever the
+system can provide a location at all. Without the capability the SDK throws
+`LOCATION_NOT_SUPPORTED` and sends nothing. `navigator.geolocation` stays closed
+to the page: it would give the exact place past Link's dialog.
+
+Request. `params` is absent or `{}`; any key is `INVALID_LOCATION_REQUEST`:
+
+```json
+{ "version": 1, "request_id": "<request-uuid>", "method": "location", "params": {} }
+```
+
+Response, exactly one of:
+
+```json
+{ "version": 1, "request_id": "<same-request-uuid>", "result": { "outcome": "located", "latitude": 37.95, "longitude": 58.38, "accuracy": 1000 } }
+{ "version": 1, "request_id": "<same-request-uuid>", "result": { "outcome": "denied" } }
+{ "version": 1, "request_id": "<same-request-uuid>", "result": { "outcome": "unavailable" } }
+```
+
+| Field | Rule |
+| --- | --- |
+| `latitude`, `longitude` | Degrees within ±90 and ±180, rounded by Link to 0.01 (about 1.1 km); -180 is sent as 180 |
+| `accuracy` | Integer metres from 1000 to 100000: the larger of 1000 and the system's accuracy rounded up to 100 |
+
+`denied`: the user refused in Link's dialog or in the system's, or the system
+forbids location to Link; the page does not learn which. `unavailable`: allowed,
+but location is off, was not found within 20 seconds or is coarser than 100 km.
+Errors use `error.code`: `INVALID_LOCATION_REQUEST`, `LOCATION_IN_PROGRESS`,
+`USER_GESTURE_REQUIRED`, `LOCATION_NOT_SUPPORTED`, `ACCESS_REVOKED`.
+
+### What the host does
+
+1. Validate the request again. Never trust the SDK's checks.
+2. If this app has no permission yet, ask in Link's own dialog with the app's
+   name: allow or not. Remember only "Allow", on this device, per account, app
+   and environment. A refusal, or a dialog closed without an answer, holds for
+   the current document: answer `denied` at once without asking again.
+3. After "Allow", request the system permission if Link lacks it. The
+   approximate one is enough.
+4. Take a system fix no older than 10 minutes or ask for one, for 20 seconds at
+   most, not counting the time the user reads a dialog.
+5. Round and answer. Never log or store the coordinates, rounded or not.
+6. Offer a switch on the app's About page that takes the permission back.
+   Logging out and deleting the app's data clear it.
+
+Rules:
+
+- Only the authorized main document of a visible, front Mini App after a
+  successful `init`. One request per document: answer a second one with
+  `LOCATION_IN_PROGRESS`.
+- Require a recent user tap in the page and answer `USER_GESTURE_REQUIRED`
+  otherwise, also when the permission is already given.
+- While Link's or the system's dialog is open the page is covered: send `pause`
+  with reason `overlay` (header_v1) and `resume` when it closes.
+- Navigation, closing, revocation or another account discards the result; close
+  the dialog.
+- The SDK waits up to 5 minutes, then reports `HOST_TIMEOUT`.

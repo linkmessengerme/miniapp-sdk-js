@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `location_v1`: `getLocation()` returns roughly where the user is, rounded by
+  Link to about a kilometre, after the user allowed it in Link's own dialog.
+  Returns `{ outcome: 'located', latitude, longitude, accuracy }`,
+  `{ outcome: 'denied' }` or `{ outcome: 'unavailable' }`. Requires a user
+  gesture, one request at a time; otherwise `USER_GESTURE_REQUIRED`,
+  `LOCATION_IN_PROGRESS` or `LOCATION_NOT_SUPPORTED`. The browser adapter
+  forwards `location` when the host advertises `location_v1`.
+
 ## 0.7.1 — 2026-12-21
 
 Documentation only; the code is the same as in 0.7.0.

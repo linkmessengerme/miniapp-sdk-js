@@ -48,6 +48,7 @@
     "device.js",
     "share.js",
     "links.js",
+    "location.js",
     "browser-host.js",
     "browser-host.d.ts",
     "insets.js",
